@@ -1,5 +1,7 @@
 -- The Last.fm app on the phone.
 
+local Draw = require("ui_kit_draw")
+
 local Buttons = require("@/buttons")
 local Page = require("@/app_page")
 local Screen = require("@/phone_screen")
@@ -15,12 +17,8 @@ local App = {}
 
 local function add_tile()
     has_tried_tile = true
-    local icon, icon_problem = vise.gameui.picture_load("@/assets/icon.png")
-    if type(icon) ~= "string" then
-        vise.log("[lastfm] no icon on the phone: " .. tostring(icon_problem))
-    end
-
-    local id, problem = vise.gameui.phone.app_add("lastfm", "Last.fm", if type(icon) == "string" then icon else nil)
+    local icon = Draw.picture("@/assets/icon.png")
+    local id, problem = vise.gameui.phone.app_add("lastfm", "Last.fm", if icon then icon.key else nil)
     if type(id) == "number" then
         tile = id
     else
