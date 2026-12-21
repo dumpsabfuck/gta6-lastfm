@@ -1,0 +1,51 @@
+#pragma once
+
+#include "listener.hpp"
+#include "worker.hpp"
+
+#include <vise.hpp>
+
+#include <nlohmann/json.hpp>
+
+#include <cstdint>
+#include <filesystem>
+#include <optional>
+#include <string>
+#include <unordered_map>
+
+namespace lastfm {
+
+// Between the scripts and the worker: counts what the player hears, and tells the scripts what they may show.
+class Mod {
+public:
+    Mod(const vise::Host& host, const std::filesystem::path& package);
+
+    // The events, by their names in plugin.cpp.
+    void on_sample(const nlohmann::json& message);
+    void on_refresh(const nlohmann::json&) { last_told_.clear(); }
+    void on_sign_in(const nlohmann::json&) { worker_.sign_in(); }
+    void on_sign_out(const nlohmann::json&) { worker_.sign_out(); }
+    void on_artist_line(const nlohmann::json& message);
+    void stop();
+
+    vise::Host host;
+
+private:
+    void set_scrobbling(bool is_scrobbling);
+    std::string text(uint32_t label, bool is_modded);
+    void update_playing(double elapsed);
+    void tell_script();
+
+    std::string icon_path_;
+    Worker worker_;
+    Listener listener_;
+    std::unordered_map<uint32_t, std::string> texts_;
+    uint32_t title_label_ = 0;
+    uint32_t artist_label_ = 0;
+    std::optional<Song> playing_;
+    double unsettled_ = 0; // seconds since the radio changed to something other than `playing_`
+    bool is_scrobbling_ = true;
+    std::string last_told_;
+};
+
+} // namespace lastfm
