@@ -15,14 +15,16 @@ local BACKGROUND = { 18, 18, 20, 1 }
 local ROW = { 36, 36, 40, 1 }
 local SELECTED_ROW = { 62, 62, 68, 1 }
 
-local ROW_HEIGHT = 112
-local FIRST_ROW_Y = 455
-local ROW_SPACING = 126
+local ROW_HEIGHT = 72
+local ROW_SPACING = 80
+local FIRST_ROW_Y = 466
+local GROUP_GAP = 16 -- between what to scrobble and the rest
 
 local CONFIRM_TIME = 4 -- seconds to press again and sign out
 local BROWSER_TIME = 8 -- seconds the browser may take to open
 
-local ROWS = { "scrobble", "notify", "include_mods", "account" }
+local ROWS = { "car_radio", "headphones", "world_radios", "include_mods", "notify", "account" }
+local SCROBBLE_ROWS = 4 -- the first ones, under "Scrobble songs"
 
 local selected = 1
 local now = 0
@@ -78,7 +80,8 @@ local function draw_song(state: any, width: number)
     local room = width - 120
     if not song then
         Text.write(texts.silence, 60, 235, { size = 48, color = WHITE, room = room })
-        Text.write(texts.how_to_listen, 60, 310, { size = 30, color = GREY, room = room })
+        local tip = if Settings.hears_nothing() then texts.nothing_on else texts.how_to_listen
+        Text.write(tip, 60, 310, { size = 30, color = GREY, room = room })
         return
     end
 
@@ -94,46 +97,40 @@ local function draw_song(state: any, width: number)
     local plays = if state.account ~= "signed_in" then texts.sign_in_to_see
         elseif song.plays then Language.app_plays(song.plays)
         else texts.looking_up
-    Text.write(plays, 60, 375, { size = 32, color = if song.plays then PINK else GREY, room = room })
+    Text.write(plays, 60, 360, { size = 32, color = if song.plays then PINK else GREY, room = room })
 end
 
 local function draw_row(index: number, width: number): number
-    local y = FIRST_ROW_Y + (index - 1) * ROW_SPACING
-    Draw.round_rect(30, y, width - 60, ROW_HEIGHT, 22, if index == selected then SELECTED_ROW else ROW)
+    local y = FIRST_ROW_Y + (index - 1) * ROW_SPACING + if index > SCROBBLE_ROWS then GROUP_GAP else 0
+    Draw.round_rect(30, y, width - 60, ROW_HEIGHT, 20, if index == selected then SELECTED_ROW else ROW)
     if index == selected then
-        Draw.round_rect(42, y + 26, 7, ROW_HEIGHT - 52, 3, RED)
+        Draw.round_rect(42, y + 18, 7, ROW_HEIGHT - 36, 3, RED)
     end
     return y
 end
 
 local function draw_switch(index: number, width: number)
-    local texts, name = Language.app(), ROWS[index]
+    local name = ROWS[index]
     local is_on = Settings.get(name :: Settings.Name)
-    local room = width - 250
     local y = draw_row(index, width)
-    Text.write(texts[name], 65, y + 14, { size = 34, color = WHITE, room = room })
-    Text.write(if is_on then texts.on else texts.off, 65, y + 60, { size = 28, color = GREY, room = room })
-    Draw.round_rect(width - 165, y + 28, 100, 56, 28, if is_on then RED else DARK_GREY)
-    Draw.round_rect(if is_on then width - 115 else width - 159, y + 34, 44, 44, 22, WHITE)
+    Text.write(Language.app()[name], 65, y + 16, { size = 34, color = WHITE, room = width - 240 })
+    Draw.round_rect(width - 141, y + 13, 84, 46, 23, if is_on then RED else DARK_GREY)
+    Draw.round_rect(if is_on then width - 98 else width - 136, y + 18, 36, 36, 18, WHITE)
 end
 
-local function account_status(state: any): string
+local function account_text(state: any): string
     local texts = Language.app()
     if state.account == "signed_in" then
-        return if now < confirm_until then texts.confirm_sign_out else state.user
+        return if now < confirm_until then texts.confirm_sign_out else texts.account .. ": " .. state.user
     elseif state.account == "waiting_for_approval" or now < browser_until then
         return texts.approve_in_browser
     end
-    return if state.account == "failed" then texts.sign_in_failed else ""
+    return if state.account == "failed" then texts.sign_in_failed else texts.sign_in
 end
 
 local function draw_account(state: any, width: number)
-    local texts, status = Language.app(), account_status(state)
-    local room = width - 130
     local y = draw_row(#ROWS, width)
-    local title = if state.account == "signed_in" then texts.account else texts.sign_in
-    Text.write(title, 65, if status == "" then y + 35 else y + 14, { size = 34, color = WHITE, room = room })
-    Text.write(status, 65, y + 60, { size = 28, color = GREY, room = room })
+    Text.write(account_text(state), 65, y + 16, { size = 34, color = WHITE, room = width - 130 })
 end
 
 function Page.draw(elapsed: number, state: any)
@@ -142,13 +139,14 @@ function Page.draw(elapsed: number, state: any)
     Draw.rect(0, 0, width, Draw.height(), BACKGROUND)
     draw_header(width)
     draw_song(state, width)
+    Text.write(Language.app().scrobble, 60, 420, { size = 28, color = GREY, room = width - 120 })
     for index = 1, #ROWS - 1 do
         draw_switch(index, width)
     end
     draw_account(state, width)
     if state.sent > 0 then
         local sent = string.format(Language.app().sent, state.sent)
-        Text.write(sent, width / 2, 985, { size = 28, color = GREY, room = width - 120, centered = true })
+        Text.write(sent, width / 2, 982, { size = 28, color = GREY, room = width - 120, centered = true })
     end
 end
 

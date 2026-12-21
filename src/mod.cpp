@@ -53,7 +53,6 @@ void Mod::on_sample(const json& message)
 {
     const double elapsed = message.at("elapsed");
     const bool is_modded = message.at("is_modded");
-    set_scrobbling(message.at("is_scrobbling"));
     title_label_ = message.at("title");
     artist_label_ = game::original_artist(message.at("artist"));
 
@@ -66,10 +65,7 @@ void Mod::on_sample(const json& message)
         sample.song.title.clear();
     }
 
-    const auto plays = listener_.update(elapsed, std::time(nullptr), sample);
-    if (is_scrobbling_) {
-        worker_.add(plays);
-    }
+    worker_.add(listener_.update(elapsed, std::time(nullptr), sample));
     update_playing(elapsed);
     tell_script();
 }
@@ -98,23 +94,8 @@ void Mod::on_tick()
 void Mod::stop()
 {
     game::clear_artist_line();
-    set_scrobbling(false); // ends the plays
+    worker_.add(listener_.finish());
     worker_.stop();
-}
-
-// What was heard so far stays as it was, and what comes next starts from zero.
-void Mod::set_scrobbling(bool is_scrobbling)
-{
-    if (is_scrobbling == is_scrobbling_) {
-        return;
-    }
-
-    const auto plays = listener_.finish();
-    if (is_scrobbling_) {
-        worker_.add(plays);
-    }
-    is_scrobbling_ = is_scrobbling;
-    worker_.set_scrobbling(is_scrobbling);
 }
 
 std::string Mod::text(uint32_t label, bool is_modded)

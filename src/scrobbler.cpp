@@ -34,14 +34,14 @@ Scrobbler::Scrobbler(const LastfmApi& api, PlayStore& store, Session session, Lo
 {
 }
 
-void Scrobbler::step(double clock, const std::optional<Play>& playing, bool is_scrobbling)
+void Scrobbler::step(double clock, const std::optional<Play>& playing)
 {
-    // Any request may push `resume_at_` forward. The song is looked up even when not scrobbling, to show its plays.
+    // Any request may push `resume_at_` forward.
     if (clock >= resume_at_ && playing) {
         find(playing->song, clock);
     }
     if (clock >= resume_at_) {
-        announce(is_scrobbling ? playing : std::nullopt, clock);
+        announce(playing, clock);
     }
     if (clock >= resume_at_ && !is_rejected_) {
         send_next(clock);

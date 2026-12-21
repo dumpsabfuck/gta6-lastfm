@@ -19,8 +19,8 @@ public:
     Scrobbler(const LastfmApi& api, PlayStore& store, Session session, Log log);
 
     // `clock` is in seconds and only goes forward. `playing` is the song on the radio, which shows on the player's
-    // profile while `is_scrobbling`.
-    void step(double clock, const std::optional<Play>& playing, bool is_scrobbling);
+    // profile.
+    void step(double clock, const std::optional<Play>& playing);
 
     // Last.fm no longer takes this session.
     bool is_rejected() const { return is_rejected_; }

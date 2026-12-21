@@ -56,6 +56,8 @@ Apague a pasta `packages/lastfm`. Pra apagar também a sua conta e as suas opç�
 
 A regra é a do próprio Last.fm: a música precisa ter mais de 30 segundos, e você precisa ouvir metade dela ou 4 minutos, o que vier primeiro. Só conta o que o seu personagem ouve, no rádio do carro, no fone ou num rádio por perto. Se você se afastar, a contagem para. Se voltar na mesma música, ela continua de onde parou.
 
+No app, dá pra escolher o que conta: o rádio do carro, o fone e os rádios por perto.
+
 </details>
 
 <details>

@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - Scrobbles for the radios around you: speakers, boomboxes and other cars.
+- Switches in the app for the car radio, the headphones and the radios nearby.
+
+### Removed
+
+- The single switch for scrobbling. If it was off, the new ones start off.
 
 ## [1.0.0] - 2026-12-21
 

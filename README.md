@@ -56,6 +56,8 @@ Delete the `packages/lastfm` folder. To delete your account and settings too, de
 
 It's Last.fm's own rule: the song has to be longer than 30 seconds, and you have to hear half of it or 4 minutes, whichever comes first. Only what your character hears counts, on the car radio, on the headphones or on a radio nearby. Moving away stops the count, and coming back to the same song picks up where you left off.
 
+In the app, you can choose what counts: the car radio, the headphones and the radios nearby.
+
 </details>
 
 <details>

@@ -28,7 +28,7 @@ struct Sending {
     void run(double from, double to)
     {
         for (double clock = from; clock < to; ++clock) {
-            scrobbler.step(clock, std::nullopt, true);
+            scrobbler.step(clock, std::nullopt);
         }
     }
 };
@@ -153,7 +153,7 @@ TEST_CASE("a song that can't show on the profile is still scrobbled")
     test.web.errors["track.updateNowPlaying"] = ApiError::invalid_parameters;
     const Play play = test.hear(kPanama);
     for (double clock = 0; clock < 60; ++clock) {
-        test.scrobbler.step(clock, play, true);
+        test.scrobbler.step(clock, play);
     }
     CHECK(test.web.sent("track.updateNowPlaying").size() == 1);
     CHECK(test.scrobbler.sent() == 1);
@@ -192,14 +192,14 @@ TEST_CASE("a scrobble Last.fm ignores isn't counted nor sent again")
     CHECK(test.web.sent("track.scrobble").size() == 1);
 }
 
-TEST_CASE("the profile shows the song on the radio, and only while scrobbling")
+TEST_CASE("the profile shows the song on the radio, and only while it plays")
 {
     Sending test;
     test.web.tracks[{"VAN HALEN", "PANAMA"}] = kPanamaTrack;
     const Play play = test.hear(kPanama, 10);
-    test.scrobbler.step(0, play, true);
-    test.scrobbler.step(1, play, true);
+    test.scrobbler.step(0, play);
+    test.scrobbler.step(1, play);
     CHECK(test.web.sent("track.updateNowPlaying").size() == 1);
-    test.scrobbler.step(2, play, false);
+    test.scrobbler.step(2, std::nullopt);
     CHECK(test.web.sent("track.removeNowPlaying").size() == 1);
 }

@@ -184,6 +184,26 @@ T.test("a talk show on the headphones comes before the radios of the world", fun
     T.equal(#T.events("lastfm.look_around"), 0)
 end)
 
+T.test("a source the player turned off is silence", function()
+    local function without(name: Settings.Name, car: number): any
+        Settings.toggle(name)
+        local sample = tune(car, STATION, TITLE)
+        Settings.toggle(name)
+        return sample
+    end
+    T.equal(without("car_radio", CAR), Radio.SILENCE)
+    T.equal(without("car_radio", NO_CAR).title, TITLE)
+    T.equal(without("headphones", NO_CAR), Radio.SILENCE)
+    T.equal(without("headphones", CAR).title, TITLE)
+
+    T.fake("AUDIO::_GET_ENTITY_RADIO_IS_ON", "b", false)
+    T.clear_events()
+    T.equal(without("world_radios", NO_CAR), Radio.SILENCE)
+    T.wait(100)
+    T.equal(#T.events("lastfm.look_around"), 0)
+    T.fake("AUDIO::_GET_ENTITY_RADIO_IS_ON", "b", true)
+end)
+
 T.test("a talk show is silence", function()
     T.equal(tune(CAR, STATION, 0), Radio.SILENCE)
 end)

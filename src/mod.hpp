@@ -34,7 +34,6 @@ public:
     vise::Host host;
 
 private:
-    void set_scrobbling(bool is_scrobbling);
     std::string text(uint32_t label, bool is_modded);
     void update_playing(double elapsed);
     void tell_script();
@@ -48,7 +47,6 @@ private:
     uint32_t artist_label_ = 0;
     std::optional<Song> playing_;
     double unsettled_ = 0; // seconds since the radio changed to something other than `playing_`
-    bool is_scrobbling_ = true;
     std::string last_told_;
 };
 

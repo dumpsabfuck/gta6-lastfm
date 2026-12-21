@@ -29,7 +29,6 @@ public:
 
     void add(const std::vector<Play>& plays);
     void set_playing(const std::optional<Play>& play);
-    void set_scrobbling(bool is_scrobbling);
     void sign_in();
     void sign_out();
     Status status() const;
@@ -54,7 +53,6 @@ private:
     std::optional<Play> playing_;
     Status status_;
     Request request_ = Request::none;
-    bool is_scrobbling_ = true;
     bool is_stopped_ = false;
 };
 

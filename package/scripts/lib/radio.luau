@@ -127,7 +127,13 @@ function Radio.read(): Sample?
 
     local car = vise.native.call("PED::GET_VEHICLE_PED_IS_USING", "h,b->h", player, false)
     local source = if Game.exists(car) then car else player
-    local is_world = source == player and not is_on(player) -- even a talk show on the headphones comes first
+    local kind: Settings.Name = if source == car then "car_radio"
+        elseif is_on(player) then "headphones" -- even a talk show on them comes before the radios of the world
+        else "world_radios"
+    local is_world = kind == "world_radios"
+    if not Settings.get(kind) then
+        return SILENCE
+    end
 
     local title: number
     if is_world then

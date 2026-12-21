@@ -6,7 +6,6 @@ local ArtistLine = require("@/artist_line")
 local Language = require("@/language")
 local Notice = require("@/notice")
 local Radio = require("@/radio")
-local Settings = require("@/settings")
 
 local SAMPLE_EVERY = 1 -- seconds
 local MAX_FAILURES = 10 -- in a row: this version of the game may not have what we ask for
@@ -30,7 +29,6 @@ local function send_sample(elapsed: number, sample: Radio.Sample)
         position = sample.position,
         length = sample.length,
         is_modded = sample.is_modded,
-        is_scrobbling = Settings.get("scrobble"),
     })
 end
 

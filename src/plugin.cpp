@@ -1,6 +1,6 @@
 // Where VISE meets the mod. The scripts read the radio once a second and send it here, and get back what they may show:
 //
-//   lastfm.sample       script -> plugin   {elapsed, title, artist, position, length, is_modded, is_scrobbling}
+//   lastfm.sample       script -> plugin   {elapsed, title, artist, position, length, is_modded}
 //   lastfm.refresh      script -> plugin   the script has just started and knows nothing
 //   lastfm.sign_in      script -> plugin
 //   lastfm.sign_out     script -> plugin

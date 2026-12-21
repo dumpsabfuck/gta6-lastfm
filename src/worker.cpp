@@ -40,12 +40,6 @@ void Worker::set_playing(const std::optional<Play>& play)
     playing_ = play;
 }
 
-void Worker::set_scrobbling(bool is_scrobbling)
-{
-    const std::lock_guard lock(mutex_);
-    is_scrobbling_ = is_scrobbling;
-}
-
 void Worker::sign_in()
 {
     const std::lock_guard lock(mutex_);
@@ -102,12 +96,10 @@ void Worker::step(double clock)
 {
     Request request;
     std::optional<Play> playing;
-    bool is_scrobbling;
     {
         const std::lock_guard lock(mutex_);
         request = std::exchange(request_, Request::none);
         playing = playing_;
-        is_scrobbling = is_scrobbling_;
     }
 
     if (request == Request::sign_in) {
@@ -126,7 +118,7 @@ void Worker::step(double clock)
     }
 
     if (scrobbler_) {
-        scrobbler_->step(clock, playing, is_scrobbling);
+        scrobbler_->step(clock, playing);
         if (scrobbler_->is_rejected()) {
             account_.reject();
             scrobbler_.reset();
