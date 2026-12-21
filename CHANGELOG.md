@@ -1,0 +1,14 @@
+# Changelog
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- Scrobbles for the songs on the car radio and the headphones, with the song on your profile while it plays.
+- A Last.fm app on the in-game phone, to connect the account and change the settings.
+- Your scrobbles of the song under the artist, on the radio menu.
+- A notice when a song is scrobbled.
+- Stations from other mods, off by default.
+- Texts in 13 languages.
