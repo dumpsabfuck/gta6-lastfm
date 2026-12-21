@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="images/icon.png" width="128" alt="">
+
 # GTA VI Last.fm <br>
 
 [![license](https://img.shields.io/badge/license-MIT-BA0000?labelColor=222224)](LICENSE)
