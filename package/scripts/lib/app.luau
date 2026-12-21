@@ -26,14 +26,21 @@ local function add_tile()
     end
 end
 
+-- While our screen is up, the phone's pages must not turn behind it.
+local function hold_phone(is_held: boolean)
+    vise.gameui.phone.overlay_set(tile, is_held)
+end
+
 local function open()
     is_open = true
+    hold_phone(true)
     Page.reset()
     Buttons.reset()
 end
 
 local function close()
     is_open = false
+    hold_phone(false)
     since_closed = 0
 end
 
