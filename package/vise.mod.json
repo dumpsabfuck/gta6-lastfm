@@ -2,7 +2,7 @@
   "schema": "vise.mod.v1",
   "id": "lastfm",
   "name": "Last.fm",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "entry": "scripts/main.luau",
   "plugins": ["plugins/lastfm.asi"]
 }
