@@ -54,7 +54,7 @@ Delete the `packages/lastfm` folder. To delete your account and settings too, de
         <strong>When does a song count?</strong>
     </summary>
 
-It's Last.fm's own rule: the song has to be longer than 30 seconds, and you have to hear half of it or 4 minutes, whichever comes first. Only what your character hears counts, on the car radio or on the headphones. Leaving the car stops the count, and coming back to the same song picks up where you left off.
+It's Last.fm's own rule: the song has to be longer than 30 seconds, and you have to hear half of it or 4 minutes, whichever comes first. Only what your character hears counts, on the car radio, on the headphones or on a radio nearby. Moving away stops the count, and coming back to the same song picks up where you left off.
 
 </details>
 
@@ -126,7 +126,8 @@ The scripts in `package/scripts` draw everything you see. Once a second, they as
 - `listener.cpp` turns those samples into plays, following the song's own clock, so a paused song doesn't count.
 - `catalog.cpp` finds each song on Last.fm. The game writes "TRAVIS SCOTT FT. PLAYBOI CARTI", and Last.fm has the song under a single artist, with the guest in the title or not. The version with the most listeners wins.
 - `scrobbler.cpp` sends the plays. `worker.cpp` runs it on a thread of its own, so the network never holds the game.
-- `game.cpp` has the only code with addresses from the game. In a version it doesn't know, the plugin doesn't load and the mod stays quiet.
+- `world_radio.cpp` finds the speakers, boomboxes and cars playing around your character.
+- Only `game.cpp` and `world_radio.cpp` have addresses from the game. In a version they don't know, the plugin doesn't load and the mod stays quiet.
 
 </details>
 

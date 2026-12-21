@@ -5,6 +5,8 @@
 //   lastfm.sign_in      script -> plugin
 //   lastfm.sign_out     script -> plugin
 //   lastfm.artist_line  script -> plugin   {artist, title, shown}, or {} for none
+//   lastfm.look_around  script -> plugin   {x, y, z}: where to look for radios of the world
+//   lastfm.world_radios plugin -> script   {handles}, the answer, in hex
 //   lastfm.state        plugin -> script   see `Mod::tell_script`
 
 #include "game.hpp"
@@ -33,6 +35,15 @@ void VISE_CALL on_event(void*, vise_str_view_t, vise_str_view_t payload)
 {
     try {
         (mod->*handle)(json::parse(vise::view(payload)));
+    } catch (const std::exception& error) {
+        mod->host.log(VISE_LOG_WARN, std::string("lastfm: ") + error.what());
+    }
+}
+
+void VISE_CALL on_tick(void*, double)
+{
+    try {
+        mod->on_tick();
     } catch (const std::exception& error) {
         mod->host.log(VISE_LOG_WARN, std::string("lastfm: ") + error.what());
     }
@@ -75,6 +86,7 @@ vise_status_t start(const vise::Host& host)
         {"lastfm.sign_in", on_event<&Mod::on_sign_in>},
         {"lastfm.sign_out", on_event<&Mod::on_sign_out>},
         {"lastfm.artist_line", on_event<&Mod::on_artist_line>},
+        {"lastfm.look_around", on_event<&Mod::on_look_around>},
     };
     for (const auto& [name, handler] : kEvents) {
         vise_handle_t handle{};
@@ -82,7 +94,8 @@ vise_status_t start(const vise::Host& host)
             return status;
         }
     }
-    return VISE_OK;
+    vise_handle_t tick{};
+    return host.register_tick(on_tick, nullptr, &tick);
 }
 
 } // namespace

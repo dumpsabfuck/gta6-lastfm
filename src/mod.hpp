@@ -2,6 +2,7 @@
 
 #include "listener.hpp"
 #include "worker.hpp"
+#include "world_radio.hpp"
 
 #include <vise.hpp>
 
@@ -26,6 +27,8 @@ public:
     void on_sign_in(const nlohmann::json&) { worker_.sign_in(); }
     void on_sign_out(const nlohmann::json&) { worker_.sign_out(); }
     void on_artist_line(const nlohmann::json& message);
+    void on_look_around(const nlohmann::json& message);
+    void on_tick();
     void stop();
 
     vise::Host host;
@@ -39,6 +42,7 @@ private:
     std::string icon_path_;
     Worker worker_;
     Listener listener_;
+    WorldRadio world_radio_;
     std::unordered_map<uint32_t, std::string> texts_;
     uint32_t title_label_ = 0;
     uint32_t artist_label_ = 0;

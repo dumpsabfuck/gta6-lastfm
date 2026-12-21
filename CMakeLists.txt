@@ -53,7 +53,7 @@ target_link_libraries(core PUBLIC nlohmann_json::nlohmann_json bcrypt crypt32 wi
 set(LASTFM_API_KEY "$ENV{LASTFM_API_KEY}" CACHE STRING "From https://www.last.fm/api/account/create")
 set(LASTFM_API_SECRET "$ENV{LASTFM_API_SECRET}" CACHE STRING "The key's shared secret")
 
-add_library(lastfm MODULE src/game.cpp src/mod.cpp src/plugin.cpp)
+add_library(lastfm MODULE src/game.cpp src/mod.cpp src/plugin.cpp src/world_radio.cpp)
 target_link_libraries(lastfm PRIVATE core vise::sdk_cpp shell32)
 target_compile_definitions(lastfm PRIVATE
     LASTFM_API_KEY="${LASTFM_API_KEY}"

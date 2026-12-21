@@ -20,6 +20,7 @@ constexpr uint8_t kArtistBytes[] = {
     0x56, 0x48, 0x83, 0xEC, 0x50, 0x48, 0x8B, 0x01, 0x48, 0x8B, 0x49, 0x08, 0x48, 0x89, 0x44, 0x24};
 using RadioFunction = uint32_t(const void* entity);
 
+uint64_t base = 0;
 TextFunction* text_function = nullptr;
 RadioFunction* title_function = nullptr;
 RadioFunction* artist_function = nullptr; // the original, behind our hook
@@ -47,14 +48,20 @@ bool connect(const vise::Host& host)
         return false;
     }
 
-    text_function = reinterpret_cast<TextFunction*>(image.base_address + kTextOffset);
-    title_function = reinterpret_cast<RadioFunction*>(image.base_address + kTitleOffset);
+    base = image.base_address;
+    text_function = reinterpret_cast<TextFunction*>(base + kTextOffset);
+    title_function = reinterpret_cast<RadioFunction*>(base + kTitleOffset);
 
     vise_handle_t hook{};
     if (host.register_hook(kArtistOffset, &artist_hook, &artist_function, &hook, kArtistBytes) != VISE_OK) {
         host.log(VISE_LOG_WARN, "lastfm: the radio won't show the scrobbles, another mod may be changing it");
     }
     return true;
+}
+
+uint64_t image_base()
+{
+    return base;
 }
 
 std::string read_text(uint32_t label)

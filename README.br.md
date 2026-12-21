@@ -54,7 +54,7 @@ Apague a pasta `packages/lastfm`. Pra apagar também a sua conta e as suas opç�
         <strong>Quando uma música conta?</strong>
     </summary>
 
-A regra é a do próprio Last.fm: a música precisa ter mais de 30 segundos, e você precisa ouvir metade dela ou 4 minutos, o que vier primeiro. Só conta o que o seu personagem ouve, no rádio do carro ou no fone. Se você sair do carro, a contagem para. Se voltar na mesma música, ela continua de onde parou.
+A regra é a do próprio Last.fm: a música precisa ter mais de 30 segundos, e você precisa ouvir metade dela ou 4 minutos, o que vier primeiro. Só conta o que o seu personagem ouve, no rádio do carro, no fone ou num rádio por perto. Se você se afastar, a contagem para. Se voltar na mesma música, ela continua de onde parou.
 
 </details>
 
@@ -126,7 +126,8 @@ Os scripts em `package/scripts` desenham tudo o que você vê. Uma vez por segun
 - O `listener.cpp` transforma essas amostras em reproduções, seguindo o relógio da própria música, então música pausada não conta.
 - O `catalog.cpp` acha cada música no Last.fm. O jogo escreve "TRAVIS SCOTT FT. PLAYBOI CARTI", e o Last.fm guarda a música num artista só, com ou sem o convidado no título. Vale a versão com mais ouvintes.
 - O `scrobbler.cpp` envia as reproduções. O `worker.cpp` roda ele numa thread separada, então a internet nunca trava o jogo.
-- O `game.cpp` tem o único código com endereços do jogo. Numa versão que ele não conhece, o plugin não carrega e o mod fica quieto.
+- O `world_radio.cpp` acha as caixas de som, os rádios e os carros tocando perto do seu personagem.
+- Só o `game.cpp` e o `world_radio.cpp` têm endereços do jogo. Numa versão que eles não conhecem, o plugin não carrega e o mod fica quieto.
 
 </details>
 

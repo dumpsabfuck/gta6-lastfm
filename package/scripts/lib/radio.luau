@@ -1,4 +1,4 @@
--- What the player hears: the radio of the car they are in, or their headphones.
+-- What the player hears: the radio of the car they are in, their headphones, or a radio of the world nearby.
 
 local Game = require("@/game")
 local Settings = require("@/settings")
@@ -28,20 +28,36 @@ local NO_STATION = { [0] = true, [0xFFFFFFFF] = true, [vise.joaat("OFF")] = true
 local last_timer = 0
 local last_heard = { title = 0, station = 0, source = nil :: any }
 
+local WORLD_RANGE = 15 -- metres: a little more than the plugin looks for, or a radio at the edge would come and go
+local world_radios: { any } = {}
+
 local Radio = { SILENCE = SILENCE }
 
--- With headphones, the game may only know the station of the player's own body.
-local function read_station(source: any): number
-    local station = vise.native.call("AUDIO::_GET_PLAYER_RADIO_STATION_HASH", "->u32")
-    if NO_STATION[station] then
-        station = vise.native.call("AUDIO::_GET_ENTITY_RADIO_STATION", "h->u32", source)
+vise.events.on("lastfm.world_radios", function(message: any)
+    world_radios = {}
+    for _, hex in message.handles do
+        local handle = string.gsub(hex, "%x%x", function(byte: string)
+            return string.char(tonumber(byte, 16) :: number)
+        end)
+        table.insert(world_radios, handle)
     end
+end)
+
+local function position_of(entity: any): (number, number, number)
+    return vise.native.call("ENTITY::GET_ENTITY_COORDS", "h,b->v3", entity, true)
+end
+
+local function read_station(source: any): number
+    local station = vise.native.call("AUDIO::_GET_ENTITY_RADIO_STATION", "h->u32", source)
     return if NO_STATION[station] then 0 else station
 end
 
 -- When the game doesn't say the station, it is still the one where this song was last heard.
 local function find_station(source: any, title: number): number
-    local station = read_station(source)
+    local station = vise.native.call("AUDIO::_GET_PLAYER_RADIO_STATION_HASH", "->u32")
+    if NO_STATION[station] then -- with headphones, the game may only know the one of the player's own body
+        station = read_station(source)
+    end
     if station ~= 0 then
         last_heard = { title = title, station = station, source = source }
     elseif last_heard.title == title then
@@ -59,10 +75,41 @@ local function is_mod_station(source: any, station: number): boolean
     return station ~= 0 and not GAME_STATIONS[station]
 end
 
+local function is_on(source: any): boolean
+    return vise.native.call("AUDIO::_GET_ENTITY_RADIO_IS_ON", "h,b->b", source, false)
+end
+
 -- The game goes on naming the station's song with the radio off or the headphones away.
 local function find_title(source: any): number
-    local is_audible = vise.native.call("AUDIO::_GET_ENTITY_RADIO_IS_ON", "h,b->b", source, false)
-    return if is_audible then vise.native.call("AUDIO::_FIND_ENTITY_RADIO_SONG_TEXT", "h->u32", source) else 0
+    return if is_on(source) then vise.native.call("AUDIO::_FIND_ENTITY_RADIO_SONG_TEXT", "h->u32", source) else 0
+end
+
+local function is_vehicle(entity: any): boolean
+    return vise.native.call("ENTITY::IS_ENTITY_A_VEHICLE", "h->b", entity)
+end
+
+-- The radio of a parked car stays on for the game, and nobody hears it.
+local function is_parked(radio: any): boolean
+    return is_vehicle(radio) and not vise.native.call("VEHICLE::GET_IS_VEHICLE_ENGINE_RUNNING", "h->b", radio)
+end
+
+-- The closest one with a song, because some speakers are on and never have any.
+local function find_world_radio(player: any): (any, number)
+    local x, y, z = position_of(player)
+    vise.events.emit("lastfm.look_around", { x = x, y = y, z = z }) -- the answer comes in a later frame, for the next time
+
+    local closest, closest_title, closest_distance = nil, 0, WORLD_RANGE
+    for _, radio in world_radios do
+        if vise.native.call("ENTITY::DOES_ENTITY_EXIST", "h->b", radio) then
+            local radio_x, radio_y, radio_z = position_of(radio)
+            local distance = math.sqrt((x - radio_x) ^ 2 + (y - radio_y) ^ 2 + (z - radio_z) ^ 2)
+            local title = if distance <= closest_distance and not is_parked(radio) then find_title(radio) else 0
+            if title ~= 0 then
+                closest, closest_title, closest_distance = radio, title, distance
+            end
+        end
+    end
+    return closest, closest_title
 end
 
 -- Returns nil while the game is paused.
@@ -80,13 +127,21 @@ function Radio.read(): Sample?
 
     local car = vise.native.call("PED::GET_VEHICLE_PED_IS_USING", "h,b->h", player, false)
     local source = if Game.exists(car) then car else player
-    local title = find_title(source)
+    local is_world = source == player and not is_on(player) -- even a talk show on the headphones comes first
+
+    local title: number
+    if is_world then
+        source, title = find_world_radio(player)
+    else
+        title = find_title(source)
+    end
     if title == 0 then
         return SILENCE
     end
 
-    local station = find_station(source, title)
-    local is_modded = is_mod_station(source, station)
+    local station = if is_world then read_station(source) else find_station(source, title)
+    -- The places of the world have stations of their own, which aren't from mods.
+    local is_modded = (not is_world or is_vehicle(source)) and is_mod_station(source, station)
     if is_modded and not Settings.get("include_mods") then
         return SILENCE
     end

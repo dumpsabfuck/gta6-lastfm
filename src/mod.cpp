@@ -44,7 +44,8 @@ std::string to_utf8(const std::filesystem::path& path)
 Mod::Mod(const vise::Host& vise_host, const std::filesystem::path& package, const std::filesystem::path& data)
     : host(vise_host), icon_path_(to_utf8(package / "assets" / "icon.png")),
       worker_(LastfmApi(LASTFM_API_KEY, LASTFM_API_SECRET, send_https), data, open_browser,
-          [this](const std::string& text) { host.log(VISE_LOG_INFO, "lastfm: " + text); })
+          [this](const std::string& text) { host.log(VISE_LOG_INFO, "lastfm: " + text); }),
+      world_radio_(game::image_base())
 {
 }
 
@@ -79,6 +80,18 @@ void Mod::on_artist_line(const json& message)
         game::show_artist_line({message.at("artist"), message.at("title"), message.at("shown")});
     } else {
         game::clear_artist_line();
+    }
+}
+
+void Mod::on_look_around(const json& message)
+{
+    world_radio_.look_around({message.at("x"), message.at("y"), message.at("z")});
+}
+
+void Mod::on_tick()
+{
+    if (const auto radios = world_radio_.step()) {
+        host.emit_event("lastfm.world_radios", json{{"handles", *radios}}.dump(), VISE_EVENT_EMIT_DEFERRED);
     }
 }
 

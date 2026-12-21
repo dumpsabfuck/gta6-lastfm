@@ -11,6 +11,9 @@ namespace lastfm::game {
 // Finds the functions, or returns false in a build the mod doesn't know.
 bool connect(const vise::Host& host);
 
+// Where the game is in memory, for `WorldRadio`.
+uint64_t image_base();
+
 // The text behind a label, in UTF-8. Empty when the game hasn't loaded its texts yet.
 std::string read_text(uint32_t label);
 
