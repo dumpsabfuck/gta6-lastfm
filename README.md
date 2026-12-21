@@ -12,7 +12,7 @@
 [![english](https://img.shields.io/badge/-English-F0F0F0)](README.md)
 [![português](https://img.shields.io/badge/-Português%20Brasileiro-F0F0F0)](README.br.md)
 
-Scrobble the songs you hear on the GTA VI radio! <br>
+Scrobble the songs you hear in GTA VI: in the car, on the headphones or on a radio nearby! <br>
 You connect your account and change the settings in an app on the in-game phone <br>
 The radio also shows how many scrobbles you have of each song :)
 
@@ -39,7 +39,7 @@ The radio also shows how many scrobbles you have of each song :)
 
 4. Start the game, open the phone and go to the Last.fm app
 5. Pick `Connect account` and approve it in the browser that opens
-6. That's it, get in a car and turn on the radio :)
+6. That's it, turn on a radio: in the car, on the headphones or near you :)
 
 To update, extract the new ZIP over the old one. Your account and settings stay.
 

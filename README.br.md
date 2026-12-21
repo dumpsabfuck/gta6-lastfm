@@ -12,7 +12,7 @@
 [![english](https://img.shields.io/badge/-English-F0F0F0)](README.md)
 [![português](https://img.shields.io/badge/-Português%20Brasileiro-F0F0F0)](README.br.md)
 
-Faça scrobble das músicas que você ouve no rádio do GTA VI! <br>
+Faça scrobble das músicas que você ouve no GTA VI: no carro, no fone ou num rádio por perto! <br>
 Conecte sua conta e mude as opções num app no celular do jogo <br>
 O rádio também mostra quantos scrobbles você tem de cada música :)
 
@@ -39,7 +39,7 @@ O rádio também mostra quantos scrobbles você tem de cada música :)
 
 4. Abra o jogo, pegue o celular e entre no app do Last.fm
 5. Escolha `Conectar conta` e aprove no navegador que abrir
-6. Agora é só entrar num carro e ligar o rádio :)
+6. Agora é só ligar um rádio: no carro, no fone ou perto de você :)
 
 Pra atualizar, extraia o ZIP novo por cima do antigo. Sua conta e suas opções continuam lá.
 
