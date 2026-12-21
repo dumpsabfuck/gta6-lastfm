@@ -43,7 +43,7 @@ To update, extract the new ZIP over the old one. Your account and settings stay.
 
 ## Uninstall
 
-Delete the `packages/lastfm` folder.
+Delete the `packages/lastfm` folder. To delete your account and settings too, delete `lastfm` and `lastfm.json` in `scripts/.data`.
 
 ## FAQ
 
@@ -81,7 +81,7 @@ The songs wait on your PC and go when it's back, even if you close the game. Las
         <strong>Where is my account stored?</strong>
     </summary>
 
-In `packages/lastfm/data`. The mod never sees your password, only a key that Last.fm gives it, and that key is encrypted for your Windows user. You can also take the access back [on Last.fm](https://www.last.fm/settings/applications).
+In `scripts/.data/lastfm`. The mod never sees your password, only a key that Last.fm gives it, and that key is encrypted for your Windows user. You can also take the access back [on Last.fm](https://www.last.fm/settings/applications).
 
 </details>
 

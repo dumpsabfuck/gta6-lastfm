@@ -41,9 +41,9 @@ std::string to_utf8(const std::filesystem::path& path)
 
 } // namespace
 
-Mod::Mod(const vise::Host& vise_host, const std::filesystem::path& package)
+Mod::Mod(const vise::Host& vise_host, const std::filesystem::path& package, const std::filesystem::path& data)
     : host(vise_host), icon_path_(to_utf8(package / "assets" / "icon.png")),
-      worker_(LastfmApi(LASTFM_API_KEY, LASTFM_API_SECRET, send_https), package / "data", open_browser,
+      worker_(LastfmApi(LASTFM_API_KEY, LASTFM_API_SECRET, send_https), data, open_browser,
           [this](const std::string& text) { host.log(VISE_LOG_INFO, "lastfm: " + text); })
 {
 }

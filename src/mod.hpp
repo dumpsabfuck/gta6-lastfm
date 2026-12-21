@@ -18,7 +18,7 @@ namespace lastfm {
 // Between the scripts and the worker: counts what the player hears, and tells the scripts what they may show.
 class Mod {
 public:
-    Mod(const vise::Host& host, const std::filesystem::path& package);
+    Mod(const vise::Host& host, const std::filesystem::path& package, const std::filesystem::path& data);
 
     // The events, by their names in plugin.cpp.
     void on_sample(const nlohmann::json& message);

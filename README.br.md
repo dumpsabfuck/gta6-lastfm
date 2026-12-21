@@ -43,7 +43,7 @@ Pra atualizar, extraia o ZIP novo por cima do antigo. Sua conta e suas opções 
 
 ## Desinstalação
 
-Apague a pasta `packages/lastfm`.
+Apague a pasta `packages/lastfm`. Pra apagar também a sua conta e as suas opções, apague `lastfm` e `lastfm.json` em `scripts/.data`.
 
 ## Dúvidas
 
@@ -81,7 +81,7 @@ As músicas ficam guardadas no seu PC e são enviadas quando a internet voltar, 
         <strong>Onde fica a minha conta?</strong>
     </summary>
 
-Em `packages/lastfm/data`. O mod nunca vê sua senha, só uma chave que o Last.fm entrega, guardada com a criptografia do seu usuário do Windows. Você também pode tirar o acesso [no Last.fm](https://www.last.fm/settings/applications).
+Em `scripts/.data/lastfm`. O mod nunca vê sua senha, só uma chave que o Last.fm entrega, guardada com a criptografia do seu usuário do Windows. Você também pode tirar o acesso [no Last.fm](https://www.last.fm/settings/applications).
 
 </details>
 

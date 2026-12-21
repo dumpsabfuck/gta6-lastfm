@@ -63,10 +63,12 @@ vise_status_t start(const vise::Host& host)
         return VISE_ERR_NOT_SUPPORTED;
     }
 
+    // Next to the settings, which VISE keeps. In the package, every save would make VISE read all of its scripts again.
     const std::filesystem::path package = find_package(module);
-    std::filesystem::create_directories(package / "data");
+    const std::filesystem::path data = package.parent_path().parent_path() / "scripts" / ".data" / "lastfm";
+    std::filesystem::create_directories(data);
 
-    mod = new Mod(host, package);
+    mod = new Mod(host, package, data);
     constexpr std::pair<std::string_view, vise_event_fn> kEvents[] = {
         {"lastfm.sample", on_event<&Mod::on_sample>},
         {"lastfm.refresh", on_event<&Mod::on_refresh>},
