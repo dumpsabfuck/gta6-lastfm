@@ -1,0 +1,6 @@
+# The API key goes in the environment, never here.
+.env
+
+build/
+out/
+__pycache__/
