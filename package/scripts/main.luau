@@ -1,8 +1,9 @@
--- Reads the radio once a second, sends it to lastfm.asi, and shows what comes back on the radio, on the phone and in
--- the notices. src/plugin.cpp lists the events between the two.
+-- Reads the radio once a second, sends it to lastfm.asi, and shows what comes back on the radio, on the phone, on
+-- the HUD and in the notices. src/plugin.cpp lists the events between the two.
 
 local App = require("@/app")
 local ArtistLine = require("@/artist_line")
+local HudLine = require("@/hud_line")
 local Language = require("@/language")
 local Notice = require("@/notice")
 local Radio = require("@/radio")
@@ -47,11 +48,17 @@ local function update_radio(elapsed: number)
     end
 end
 
--- Two handlers, because VISE retires one that fails and the other goes on.
+-- One handler for each, because VISE retires one that fails and the others go on.
 vise.on_tick(function(elapsed: number)
     if state and vise.native.available() then
         App.step(elapsed, state)
         Notice.step(elapsed)
+    end
+end)
+
+vise.on_tick(function(elapsed: number)
+    if state and vise.native.available() and vise.gameui.available() then
+        HudLine.step(elapsed, state, App.is_open())
     end
 end)
 

@@ -17,8 +17,8 @@ namespace lastfm {
 struct Status {
     AccountState account = AccountState::signed_out;
     std::string user;
-    std::map<Song, int64_t> plays; // of every song Last.fm was asked about
-    int sent = 0;                  // since the game opened
+    std::map<Song, Track> tracks; // every song Last.fm was asked about
+    int sent = 0;                 // since the game opened
     std::optional<Track> last_sent;
 };
 

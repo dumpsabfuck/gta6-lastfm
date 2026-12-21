@@ -128,7 +128,7 @@ void Worker::step(double clock)
     Status status{.account = account_.state()};
     if (scrobbler_) {
         status.user = session->user;
-        status.plays = scrobbler_->catalog().plays();
+        status.tracks = scrobbler_->catalog().tracks();
         status.sent = scrobbler_->sent();
         status.last_sent = scrobbler_->last_sent();
     }

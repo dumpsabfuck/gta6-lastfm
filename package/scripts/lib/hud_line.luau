@@ -1,0 +1,227 @@
+-- The song on the HUD: one more line under the bank and the wallet, looking like them, with the way to the scrobble
+-- around the icon. It shows with the whole of the money, as the arrow brings it, and alone for a while when a new song
+-- starts, as the game shows the bank alone when it changes. The plugin says where the money is.
+
+local Draw = require("ui_kit_draw")
+local Game = require("ui_kit_game")
+
+local Art = require("@/hud_art")
+local Text = require("@/text")
+
+-- A letter is { x, y, width, height, left, top, advance }.
+type Sheet = {
+    picture: Draw.Picture?,
+    width: number,
+    height: number,
+    outline: number, -- how far down the outline of a letter is
+    letters: { [number]: { number } },
+}
+type Piece = { sheet: Sheet, letter: { number }, x: number }
+
+local SCALE = 0.5 -- the game counts 2160 to a screen, and VISE 1080
+-- From the right end and the top of the line, measured on the game's own.
+local ICON_X, ICON_Y = 34, 34.5
+local TEXT_X, TEXT_Y = 87.5, 52.7
+local ROOM = 900
+local WHITE, BLACK = { 249, 249, 249, 1 }, { 17, 17, 17, 1 }
+local RED, GREY = { 235, 48, 56, 1 }, { 112, 112, 112, 1 }
+local ELLIPSIS, MISSING, SPACE = 0x2026, string.byte("?"), string.byte(" ")
+local ALONE_FOR, FADE_IN, FADE_OUT = 5, 0.25, 0.5 -- seconds
+
+local art: Sheet = { picture = nil, width = Art.width, height = Art.height, outline = Art.outline, letters = Art.letters }
+local game_letters: Sheet? = nil -- until the plugin draws them, and it may not find them
+local money = { opacity = 0, right = 0, top = 0, is_choosing = false, is_full = false, home_right = 0, home_top = 0 }
+local title = ""
+local pieces: { Piece } = {}
+local text_width = 0
+local song_shown: string? = nil
+local since_song = math.huge
+local was_under_money = false
+
+local HudLine = {}
+
+vise.events.on("lastfm.money", function(new_money: any)
+    money = new_money
+end)
+
+vise.events.on("lastfm.letters", function(message: any)
+    local letters = {}
+    for _, text in message.letters do -- the code, and then the letter
+        local numbers = {}
+        for number in string.gmatch(text, "%S+") do
+            table.insert(numbers, tonumber(number) :: number)
+        end
+        letters[table.remove(numbers, 1) :: number] = numbers
+    end
+    message.letters = letters
+    game_letters = message
+    title = ""
+end)
+
+local function find(code: number): (Sheet, { number })
+    if game_letters and game_letters.letters[code] then
+        return game_letters, game_letters.letters[code]
+    end
+    return art, art.letters[code] or art.letters[MISSING]
+end
+
+local function advance_of(code: number): number
+    local _, letter = find(code)
+    return letter[7]
+end
+
+local function measure(codes: { number }): number
+    local width = 0
+    for _, code in codes do
+        width += advance_of(code)
+    end
+    return width
+end
+
+local function lay_out(text: string)
+    local codes = Text.to_codes(text)
+    text_width = measure(codes)
+    if text_width > ROOM then
+        text_width += advance_of(ELLIPSIS)
+        while text_width > ROOM or codes[#codes] == SPACE do
+            text_width -= advance_of(table.remove(codes) :: number)
+        end
+        table.insert(codes, ELLIPSIS)
+    end
+
+    title = text
+    pieces = {}
+    local x = 0
+    for _, code in codes do
+        local sheet, letter = find(code)
+        if code ~= SPACE then
+            table.insert(pieces, { sheet = sheet, letter = letter, x = x })
+        end
+        x += letter[7]
+    end
+end
+
+local function draw_part(sheet: Sheet, part: { number }, x: number, y: number, color: Draw.Color, down: number)
+    local left, top, width, height = part[1], part[2] + down, part[3], part[4]
+    Draw.image(sheet.picture :: Draw.Picture, x * SCALE, y * SCALE, width * SCALE, height * SCALE, color, {
+        left / sheet.width,
+        top / sheet.height,
+        (left + width) / sheet.width,
+        (top + height) / sheet.height,
+    })
+end
+
+local function draw_icon(right: number, top: number, heard: number)
+    local function draw_centered(part: { number }, color: Draw.Color)
+        local x, y = right - ICON_X - part[3] / 2, top + ICON_Y - part[4] / 2
+        draw_part(art, part, x, y, color, 0)
+    end
+
+    local color = if money.is_choosing then GREY else RED -- grey in stores, like the money that won't pay
+    draw_centered(Art.disc, { 255, 255, 255, 1 })
+    local ring = Art.rings[math.floor(#Art.rings * heard / 100)]
+    if ring then
+        draw_centered(ring, color)
+    end
+    draw_centered(Art.logo, color)
+end
+
+local function draw_text(right: number, top: number)
+    local x, y = right - TEXT_X - text_width, top + TEXT_Y
+    for _, is_outline in { true, false } do -- all the outlines first, so that none covers a letter
+        for _, piece in pieces do
+            local sheet, letter = piece.sheet, piece.letter
+            local color, down = if is_outline then BLACK else WHITE, if is_outline then sheet.outline else 0
+            draw_part(sheet, letter, x + piece.x + letter[5], y + letter[6], color, down)
+        end
+    end
+end
+
+-- Before the money is on the screen, because it takes a while.
+local function load(): boolean
+    if not art.picture then
+        art.picture = Draw.picture("@/assets/hud.png")
+        if art.picture then
+            vise.events.emit("lastfm.draw_letters", {})
+            Draw.begin_frame(0) -- the first one loads a picture of VISE's own
+            Draw.end_frame()
+        end
+    end
+    return art.picture ~= nil
+end
+
+-- The money is at the edge of the player's screen, and VISE takes every screen for a 16:9 one.
+local function fit_screen()
+    local width, height = Game.screen()
+    if width and height then
+        Draw.set_screen(width, height)
+    end
+end
+
+local function alone_opacity(): number
+    if since_song < FADE_IN then
+        return since_song / FADE_IN
+    end
+    return math.clamp(1 - (since_song - ALONE_FOR) / FADE_OUT, 0, 1)
+end
+
+-- The game hides its HUD in the pause menu and with the phone, but a line alone has nothing to go by.
+local function is_hidden(): boolean
+    local ok, paused = pcall(vise.native.call, "MISC::_GET_PAUSE_STATE_FLAGS", "->i32")
+    return (ok and paused ~= 0) or vise.gameui.phone.is_open()
+end
+
+-- How strong the line is and where it goes, or nil.
+local function place(): (number?, number, number)
+    if money.opacity > 0 and money.is_full then
+        return money.opacity / 100, money.right, money.top
+    end
+    local opacity = alone_opacity()
+    if opacity == 0 or is_hidden() then
+        return nil, 0, 0
+    elseif money.opacity > 0 then -- under the line that changed
+        was_under_money = true
+        return math.min(opacity, money.opacity / 100), money.right, money.top
+    elseif was_under_money then -- it goes with that line, or it would jump up
+        since_song = math.huge
+        return nil, 0, 0
+    elseif money.home_right > 0 then
+        return opacity, money.home_right, money.home_top
+    end
+    return nil, 0, 0
+end
+
+-- With the app open, it only keeps up with the songs: VISE has a single frame for each tick, and the app takes it.
+function HudLine.step(elapsed: number, state: any, is_app_open: boolean)
+    local song = state.song
+    if state.account ~= "signed_in" or not song or not song.heard then
+        return
+    end
+    local key = `{song.artist}\n{song.title}`
+    if key ~= song_shown then
+        song_shown, since_song, was_under_money = key, 0, false
+    end
+    since_song += elapsed
+    if is_app_open or not load() then
+        return
+    end
+    local opacity, right, top = place()
+    if not opacity then
+        return
+    end
+    if song.title ~= title then
+        lay_out(song.title)
+    end
+
+    fit_screen()
+    Draw.begin_frame(elapsed)
+    if Draw.backend() == "game" then
+        Draw.set_alpha(opacity)
+        draw_icon(right, top, song.heard)
+        draw_text(right, top)
+        Draw.set_alpha(1)
+    end
+    Draw.end_frame()
+end
+
+return HudLine

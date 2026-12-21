@@ -1,6 +1,8 @@
 #pragma once
 
+#include "hud_letters.hpp"
 #include "listener.hpp"
+#include "money_hud.hpp"
 #include "worker.hpp"
 #include "world_radio.hpp"
 
@@ -10,6 +12,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <future>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -23,11 +26,12 @@ public:
 
     // The events, by their names in plugin.cpp.
     void on_sample(const nlohmann::json& message);
-    void on_refresh(const nlohmann::json&) { last_told_.clear(); }
+    void on_refresh(const nlohmann::json&);
     void on_sign_in(const nlohmann::json&) { worker_.sign_in(); }
     void on_sign_out(const nlohmann::json&) { worker_.sign_out(); }
     void on_artist_line(const nlohmann::json& message);
     void on_look_around(const nlohmann::json& message);
+    void on_draw_letters(const nlohmann::json&);
     void on_tick();
     void stop();
 
@@ -37,11 +41,17 @@ private:
     std::string text(uint32_t label, bool is_modded);
     void update_playing(double elapsed);
     void tell_script();
+    void tell_money();
+    void tell_letters();
 
     std::string icon_path_;
     Worker worker_;
     Listener listener_;
     WorldRadio world_radio_;
+    MoneyHud money_hud_;
+    std::optional<MoneyHud::View> last_money_;
+    std::future<LetterSheet> letters_; // while they are being drawn
+    std::string letters_message_;      // once they are, for when the scripts start again
     std::unordered_map<uint32_t, std::string> texts_;
     uint32_t title_label_ = 0;
     uint32_t artist_label_ = 0;

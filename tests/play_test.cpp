@@ -36,6 +36,14 @@ TEST_CASE("the game's length comes before the one Last.fm knows")
     CHECK(judge(heard(70, 0), 133) == Verdict::scrobble);
 }
 
+TEST_CASE("the progress goes up to where the song counts")
+{
+    CHECK(progress(heard(50, 200), 0) == 0.5);
+    CHECK(progress(heard(60, 0), 0) == 0.25);
+    CHECK(progress(heard(45, 0), 180) == 0.5);
+    CHECK(progress(heard(10, 30), 0) == std::nullopt);
+}
+
 TEST_CASE("without any length, it takes four minutes")
 {
     CHECK(judge(heard(239, 0), 0) == Verdict::wait);

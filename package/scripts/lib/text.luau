@@ -32,7 +32,7 @@ local function measure(codes: { number }, size: number): number
 end
 
 -- By hand, because VISE's Luau has no utf8 library.
-local function to_codes(text: string): { number }
+function Text.to_codes(text: string): { number }
     local codes = {}
     for character in string.gmatch(text, "[%z\1-\127\194-\244][\128-\191]*") do
         local bytes = { string.byte(character, 1, -1) }
@@ -54,7 +54,7 @@ local function cut(codes: { number }, size: number, room: number)
 end
 
 function Text.width(text: string, size: number): number
-    return measure(to_codes(text), size)
+    return measure(Text.to_codes(text), size)
 end
 
 function Text.write(text: string, x: number, y: number, options: Options)
@@ -63,7 +63,7 @@ function Text.write(text: string, x: number, y: number, options: Options)
         return
     end
 
-    local codes, size, room = to_codes(text), options.size, options.room
+    local codes, size, room = Text.to_codes(text), options.size, options.room
     local width = measure(codes, size)
     if width > room then
         local smaller = size * math.max(room / width, SMALLEST)

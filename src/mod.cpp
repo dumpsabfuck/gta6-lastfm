@@ -2,12 +2,16 @@
 
 #include "game.hpp"
 #include "https.hpp"
+#include "picture.hpp"
 
 #include <windows.h>
 
 #include <shellapi.h>
 
+#include <algorithm>
+#include <chrono>
 #include <ctime>
+#include <format>
 #include <utility>
 
 namespace lastfm {
@@ -45,7 +49,7 @@ Mod::Mod(const vise::Host& vise_host, const std::filesystem::path& package, cons
     : host(vise_host), icon_path_(to_utf8(package / "assets" / "icon.png")),
       worker_(LastfmApi(LASTFM_API_KEY, LASTFM_API_SECRET, send_https), data, open_browser,
           [this](const std::string& text) { host.log(VISE_LOG_INFO, "lastfm: " + text); }),
-      world_radio_(game::image_base())
+      world_radio_(game::image_base()), money_hud_(game::image_base())
 {
 }
 
@@ -88,6 +92,23 @@ void Mod::on_tick()
 {
     if (const auto radios = world_radio_.step()) {
         host.emit_event("lastfm.world_radios", json{{"handles", *radios}}.dump(), VISE_EVENT_EMIT_DEFERRED);
+    }
+    tell_money();
+    tell_letters();
+}
+
+void Mod::on_refresh(const json&)
+{
+    last_told_.clear();
+    last_money_.reset();
+}
+
+void Mod::on_draw_letters(const json&)
+{
+    if (!letters_message_.empty()) {
+        host.emit_event("lastfm.letters", letters_message_, VISE_EVENT_EMIT_DEFERRED);
+    } else if (!letters_.valid()) {
+        letters_ = std::async(std::launch::async, [] { return draw_letters(copy_font_library()); });
     }
 }
 
@@ -142,8 +163,13 @@ void Mod::tell_script()
             {"artist_label", artist_label_},
             {"title_label", title_label_},
         };
-        if (const auto plays = status.plays.find(play->song); plays != status.plays.end()) {
-            state["song"]["plays"] = plays->second;
+        const auto known = status.tracks.find(play->song);
+        const Track track = known == status.tracks.end() ? Track{} : known->second;
+        if (track.plays) {
+            state["song"]["plays"] = *track.plays;
+        }
+        if (const auto heard = progress(*play, track.length)) {
+            state["song"]["heard"] = static_cast<int>(std::min(*heard, 1.0) * 100);
         }
     }
 
@@ -151,6 +177,56 @@ void Mod::tell_script()
     if (told != last_told_ && host.emit_event("lastfm.state", told, VISE_EVENT_EMIT_DEFERRED) == VISE_OK) {
         last_told_ = std::move(told);
     }
+}
+
+void Mod::tell_money()
+{
+    const MoneyHud::View view = money_hud_.look();
+    if (view == last_money_) {
+        return;
+    }
+    const json money = {
+        {"opacity", view.opacity},
+        {"right", view.right},
+        {"top", view.top},
+        {"is_choosing", view.is_choosing},
+        {"is_full", view.is_full},
+        {"home_right", view.home_right},
+        {"home_top", view.home_top},
+    };
+    if (host.emit_event("lastfm.money", money.dump(), VISE_EVENT_EMIT_DEFERRED) == VISE_OK) {
+        last_money_ = view;
+    }
+}
+
+void Mod::tell_letters()
+{
+    if (!letters_.valid() || letters_.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+        return;
+    }
+
+    constexpr const char* kName = "lastfm_hud_letters";
+    const LetterSheet sheet = letters_.get();
+    const auto key = sheet.letters.empty() ? std::nullopt : add_picture(kName, sheet.width, sheet.height, sheet.pixels);
+    if (!key) {
+        host.log(VISE_LOG_WARN, "lastfm: can't use the game's letters on the HUD");
+        return;
+    }
+
+    json letters = json::array(); // each in a text, because VISE drops an event with more than 512 values
+    for (const Letter& letter : sheet.letters) {
+        letters.push_back(std::format("{} {} {} {} {} {} {} {}", letter.code, letter.x, letter.y, letter.width,
+            letter.height, letter.left, letter.top, letter.advance));
+    }
+    const json message = {
+        {"picture", {{"key", *key}, {"name", kName}}},
+        {"width", sheet.width},
+        {"height", sheet.height},
+        {"outline", sheet.outline},
+        {"letters", letters},
+    };
+    letters_message_ = message.dump();
+    host.emit_event("lastfm.letters", letters_message_, VISE_EVENT_EMIT_DEFERRED);
 }
 
 } // namespace lastfm

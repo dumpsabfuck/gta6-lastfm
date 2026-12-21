@@ -30,8 +30,8 @@ public:
 
     void add_play(const Song& song);
 
-    // How many times the player heard each known song.
-    std::map<Song, int64_t> plays() const;
+    // Every known song.
+    const std::map<Song, Track>& tracks() const { return tracks_; }
 
 private:
     std::optional<std::string> find_lead_artist(const std::string& credit) const;

@@ -31,15 +31,27 @@ FetchContent_Declare(vise
 FetchContent_MakeAvailable(json doctest vise)
 find_package(VISE CONFIG REQUIRED PATHS ${vise_SOURCE_DIR} NO_DEFAULT_PATH)
 
+# What VISE reads the game's fonts with, which its SDK leaves out.
+set(FONT_READER ${CMAKE_BINARY_DIR}/font_reader)
+set(VISE_CORE https://raw.githubusercontent.com/letilav0/VISE/v0.9.5/core)
+file(DOWNLOAD ${VISE_CORE}/src/swf_raster.cpp ${FONT_READER}/swf_raster.cpp
+    EXPECTED_HASH SHA256=1f01baf456bff3cf49713414e0ba96af9ec66b4615fab1be89853b18d41e4800)
+file(DOWNLOAD ${VISE_CORE}/include/vise/swf_raster.hpp ${FONT_READER}/vise/swf_raster.hpp
+    EXPECTED_HASH SHA256=c413c4caf55f7592f6c03fecc22440a98c8a9411e98770288ab01a04077c46a2)
+add_library(font_reader STATIC ${FONT_READER}/swf_raster.cpp)
+target_include_directories(font_reader SYSTEM PUBLIC ${FONT_READER})
+
 # ---- The mod ----
 
 add_library(core STATIC
     src/account.cpp
     src/catalog.cpp
     src/files.cpp
+    src/hud_letters.cpp
     src/https.cpp
     src/lastfm_api.cpp
     src/listener.cpp
+    src/money_hud.cpp
     src/play.cpp
     src/play_store.cpp
     src/scrobbler.cpp
@@ -48,12 +60,18 @@ add_library(core STATIC
     src/worker.cpp
 )
 target_include_directories(core PUBLIC src)
-target_link_libraries(core PUBLIC nlohmann_json::nlohmann_json bcrypt crypt32 winhttp)
+target_link_libraries(core PUBLIC nlohmann_json::nlohmann_json bcrypt crypt32 winhttp PRIVATE font_reader)
 
 set(LASTFM_API_KEY "$ENV{LASTFM_API_KEY}" CACHE STRING "From https://www.last.fm/api/account/create")
 set(LASTFM_API_SECRET "$ENV{LASTFM_API_SECRET}" CACHE STRING "The key's shared secret")
 
-add_library(lastfm MODULE src/game.cpp src/mod.cpp src/plugin.cpp src/world_radio.cpp)
+add_library(lastfm MODULE
+    src/game.cpp
+    src/mod.cpp
+    src/picture.cpp
+    src/plugin.cpp
+    src/world_radio.cpp
+)
 target_link_libraries(lastfm PRIVATE core vise::sdk_cpp shell32)
 target_compile_definitions(lastfm PRIVATE
     LASTFM_API_KEY="${LASTFM_API_KEY}"
@@ -71,8 +89,10 @@ install(TARGETS lastfm LIBRARY DESTINATION packages/lastfm/plugins)
 enable_testing()
 add_executable(core_tests
     tests/account_test.cpp
+    tests/hud_letters_test.cpp
     tests/lastfm_api_test.cpp
     tests/listener_test.cpp
+    tests/money_hud_test.cpp
     tests/play_store_test.cpp
     tests/play_test.cpp
     tests/scrobbler_test.cpp

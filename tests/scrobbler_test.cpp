@@ -56,7 +56,7 @@ TEST_CASE("a song is sent once, by the names Last.fm uses")
     CHECK(sent[0].at("track") == "Panama");
     CHECK(sent[0].at("chosenByUser") == "0");
     CHECK(test.scrobbler.sent() == 1);
-    CHECK(test.scrobbler.catalog().plays().at(kPanama) == 8);
+    CHECK(test.scrobbler.catalog().tracks().at(kPanama).plays == 8);
 }
 
 TEST_CASE("a song Last.fm doesn't know goes by the game's names")
@@ -101,7 +101,7 @@ TEST_CASE("the title most people use wins, and the plays of all of them add up")
     test.hear(song);
     test.run(0, 1);
     CHECK(test.web.sent("track.scrobble").at(0).at("track") == "FE!N (feat. Playboi Carti)");
-    CHECK(test.scrobbler.catalog().plays().at(song) == 54);
+    CHECK(test.scrobbler.catalog().tracks().at(song).plays == 54);
 }
 
 TEST_CASE("without a connection, plays wait for it")

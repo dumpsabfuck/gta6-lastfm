@@ -2,6 +2,12 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- The song on the HUD for a few seconds when it starts, and under your money with the arrow, with the way to the scrobble around the icon.
+
 ## [1.1.0] - 2026-12-21
 
 ### Added

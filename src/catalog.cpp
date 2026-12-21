@@ -78,17 +78,6 @@ void Catalog::add_play(const Song& song)
     }
 }
 
-std::map<Song, int64_t> Catalog::plays() const
-{
-    std::map<Song, int64_t> plays;
-    for (const auto& [song, track] : tracks_) {
-        if (track.plays) {
-            plays[song] = *track.plays;
-        }
-    }
-    return plays;
-}
-
 // A duo has more listeners than its first name alone; two artists who only share a song don't.
 std::optional<std::string> Catalog::find_lead_artist(const std::string& credit) const
 {

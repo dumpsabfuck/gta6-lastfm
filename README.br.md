@@ -14,7 +14,7 @@
 
 Faça scrobble das músicas que você ouve no GTA VI: no carro, no fone ou num rádio por perto! <br>
 Conecte sua conta e mude as opções num app no celular do jogo <br>
-O rádio também mostra quantos scrobbles você tem de cada música :)
+Quando uma música começa, ela aparece por alguns segundos no lugar do banco, e com a setinha aparece embaixo do dinheiro. O rádio mostra quantos scrobbles você tem dela :)
 
 <img src="images/app.br.png" width="300" alt="O app com uma música tocando: 51 scrobbles nesta música">
 <img src="images/app-signed-out.br.png" width="300" alt="O app antes de conectar uma conta">
@@ -129,7 +129,8 @@ Os scripts em `package/scripts` desenham tudo o que você vê. Uma vez por segun
 - O `catalog.cpp` acha cada música no Last.fm. O jogo escreve "TRAVIS SCOTT FT. PLAYBOI CARTI", e o Last.fm guarda a música num artista só, com ou sem o convidado no título. Vale a versão com mais ouvintes.
 - O `scrobbler.cpp` envia as reproduções. O `worker.cpp` roda ele numa thread separada, então a internet nunca trava o jogo.
 - O `world_radio.cpp` acha as caixas de som, os rádios e os carros tocando perto do seu personagem.
-- Só o `game.cpp` e o `world_radio.cpp` têm endereços do jogo. Numa versão que eles não conhecem, o plugin não carrega e o mod fica quieto.
+- O `money_hud.cpp` acha o dinheiro na HUD, e o `hud_letters.cpp` desenha as letras da linha embaixo dele com a fonte do seu próprio jogo.
+- Só o `game.cpp`, o `money_hud.cpp` e o `world_radio.cpp` têm endereços do jogo. Numa versão que eles não conhecem, o plugin não carrega e o mod fica quieto.
 
 </details>
 
@@ -137,7 +138,7 @@ Os scripts em `package/scripts` desenham tudo o que você vê. Uma vez por segun
 
 - [VISE](https://github.com/letilav0/VISE), onde o mod roda.
 - [phone-kit](https://github.com/dazacode/phone-kit), vise-trailer e Palmshift, por descobrirem como desenhar no celular do jogo.
-- [Roboto](https://github.com/googlefonts/roboto-2), a fonte do app.
+- [Roboto](https://github.com/googlefonts/roboto-2), a fonte do app e das letras que a fonte do jogo não tem.
 - [JSON for Modern C++](https://github.com/nlohmann/json) e [doctest](https://github.com/doctest/doctest).
 
 ## Aviso

@@ -7,6 +7,9 @@
 //   lastfm.artist_line  script -> plugin   {artist, title, shown}, or {} for none
 //   lastfm.look_around  script -> plugin   {x, y, z}: where to look for radios of the world
 //   lastfm.world_radios plugin -> script   {handles}, the answer, in hex
+//   lastfm.draw_letters script -> plugin   the script wants the game's letters
+//   lastfm.letters      plugin -> script   see `Mod::tell_letters`. There may be no answer
+//   lastfm.money        plugin -> script   {opacity, right, top, is_choosing, is_full, home_right, home_top}, see `MoneyHud::View`
 //   lastfm.state        plugin -> script   see `Mod::tell_script`
 
 #include "game.hpp"
@@ -87,6 +90,7 @@ vise_status_t start(const vise::Host& host)
         {"lastfm.sign_out", on_event<&Mod::on_sign_out>},
         {"lastfm.artist_line", on_event<&Mod::on_artist_line>},
         {"lastfm.look_around", on_event<&Mod::on_look_around>},
+        {"lastfm.draw_letters", on_event<&Mod::on_draw_letters>},
     };
     for (const auto& [name, handler] : kEvents) {
         vise_handle_t handle{};

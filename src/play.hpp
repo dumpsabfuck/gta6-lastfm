@@ -2,6 +2,7 @@
 
 #include <compare>
 #include <cstdint>
+#include <optional>
 #include <string>
 
 namespace lastfm {
@@ -26,12 +27,15 @@ struct Play {
 // `known_length` is what Last.fm says. The radio often plays an edit, so the game's own length comes first.
 double length_of(const Play& play, double known_length);
 
-enum class Verdict { wait, scrobble, discard };
-
 constexpr double kShortestSong = 30;
 constexpr double kLongestWait = 4 * 60;
 
-// Last.fm's rule: the song is longer than 30 seconds, and the player heard half of it or four minutes.
+// How much of what it takes to count was heard, where 1 is enough. Last.fm's rule: half of the song or four minutes.
+// Nothing for a song of 30 seconds or less, because it never counts.
+std::optional<double> progress(const Play& play, double known_length);
+
+enum class Verdict { wait, scrobble, discard };
+
 Verdict judge(const Play& play, double known_length);
 
 } // namespace lastfm

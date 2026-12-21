@@ -105,6 +105,10 @@ function App.step(elapsed: number, state: any)
     end
 end
 
+function App.is_open(): boolean
+    return is_open
+end
+
 function App.unload()
     Screen.unload()
     if tile then

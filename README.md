@@ -14,7 +14,7 @@
 
 Scrobble the songs you hear in GTA VI: in the car, on the headphones or on a radio nearby! <br>
 You connect your account and change the settings in an app on the in-game phone <br>
-The radio also shows how many scrobbles you have of each song :)
+When a song starts, it shows up for a few seconds where the bank goes, and with the arrow it shows under your money. The radio tells how many scrobbles you have of it :)
 
 <img src="images/app.png" width="300" alt="The app with a song playing: 51 scrobbles of this song">
 <img src="images/app-signed-out.png" width="300" alt="The app before connecting an account">
@@ -129,7 +129,8 @@ The scripts in `package/scripts` draw everything you see. Once a second, they as
 - `catalog.cpp` finds each song on Last.fm. The game writes "TRAVIS SCOTT FT. PLAYBOI CARTI", and Last.fm has the song under a single artist, with the guest in the title or not. The version with the most listeners wins.
 - `scrobbler.cpp` sends the plays. `worker.cpp` runs it on a thread of its own, so the network never holds the game.
 - `world_radio.cpp` finds the speakers, boomboxes and cars playing around your character.
-- Only `game.cpp` and `world_radio.cpp` have addresses from the game. In a version they don't know, the plugin doesn't load and the mod stays quiet.
+- `money_hud.cpp` finds the money on the HUD, and `hud_letters.cpp` draws the letters of the line under it from the font in your own game.
+- Only `game.cpp`, `money_hud.cpp` and `world_radio.cpp` have addresses from the game. In a version they don't know, the plugin doesn't load and the mod stays quiet.
 
 </details>
 
@@ -137,7 +138,7 @@ The scripts in `package/scripts` draw everything you see. Once a second, they as
 
 - [VISE](https://github.com/letilav0/VISE), which the mod runs on.
 - [phone-kit](https://github.com/dazacode/phone-kit), vise-trailer and Palmshift, for working out how to draw on the in-game phone.
-- [Roboto](https://github.com/googlefonts/roboto-2), the font of the app.
+- [Roboto](https://github.com/googlefonts/roboto-2), the font of the app, and of the letters the game's own font lacks.
 - [JSON for Modern C++](https://github.com/nlohmann/json) and [doctest](https://github.com/doctest/doctest).
 
 ## Disclaimer
