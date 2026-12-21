@@ -1,0 +1,110 @@
+-- The Last.fm app on the phone.
+
+local Buttons = require("@/buttons")
+local Page = require("@/app_page")
+local Screen = require("@/phone_screen")
+
+local BLOCK_AFTER_CLOSING = 0.5 -- seconds, or the phone would also see the button that closed the app
+
+local tile: number? = nil
+local has_tried_tile = false
+local is_open = false
+local since_closed = BLOCK_AFTER_CLOSING
+
+local App = {}
+
+local function add_tile()
+    has_tried_tile = true
+    local icon, icon_problem = vise.gameui.picture_load("@/assets/icon.png")
+    if type(icon) ~= "string" then
+        vise.log("[lastfm] no icon on the phone: " .. tostring(icon_problem))
+    end
+
+    local id, problem = vise.gameui.phone.app_add("lastfm", "Last.fm", if type(icon) == "string" then icon else nil)
+    if type(id) == "number" then
+        tile = id
+    else
+        vise.log("[lastfm] no app on the phone: " .. tostring(problem))
+    end
+end
+
+local function open()
+    is_open = true
+    Page.reset()
+    Buttons.reset()
+end
+
+local function close()
+    is_open = false
+    since_closed = 0
+end
+
+local function handle_buttons(elapsed: number, state: any)
+    local pressed = Buttons.update(elapsed)
+    if pressed.up then
+        Page.move(-1)
+    elseif pressed.down then
+        Page.move(1)
+    elseif pressed.accept then
+        Page.press(state)
+    elseif pressed.back then
+        close()
+    end
+end
+
+local function step_open(elapsed: number, state: any)
+    if not vise.gameui.phone.is_open() then
+        close()
+        return
+    end
+
+    handle_buttons(elapsed, state)
+    if not is_open then
+        return
+    end
+
+    local problem = Screen.draw(elapsed, function()
+        Page.draw(elapsed, state)
+    end)
+    if problem then
+        vise.log("[lastfm] app closed: " .. problem)
+        close()
+    end
+end
+
+local function step_closed(elapsed: number)
+    Screen.close(elapsed)
+    since_closed += elapsed
+    if since_closed < BLOCK_AFTER_CLOSING or Buttons.is_down("back") then
+        Buttons.update(elapsed)
+    end
+end
+
+function App.step(elapsed: number, state: any)
+    if not has_tried_tile and vise.gameui.available() then
+        add_tile()
+    end
+    if not tile then
+        return
+    end
+
+    local presses = vise.gameui.phone.app_poll(tile)
+    if type(presses) == "number" and presses > 0 and not is_open and Screen.is_free() then
+        open()
+    end
+
+    if is_open then
+        step_open(elapsed, state)
+    else
+        step_closed(elapsed)
+    end
+end
+
+function App.unload()
+    Screen.unload()
+    if tile then
+        vise.gameui.phone.app_remove(tile)
+    end
+end
+
+return App
