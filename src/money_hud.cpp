@@ -21,8 +21,10 @@ constexpr uint32_t kHudScreen = 0x99DEB9C4;
 constexpr uint32_t kNumbers[] = {
     // The lines of money: the bank, the wallet, the bag, and six more that are the same.
     0x2020CA33, 0xC5A11701, 0x291D1D15, 0xAD831A65, 0x0A559167, 0xD4571E7F, 0xB2DA4CAD, 0xAB46E31E, 0x9E9D9182,
-    // Two other things that the game puts under them.
+    // The two things that go above them with a weapon in hand.
     0x95E0BC14, 0x7FA789B1,
+    // What the lines of money are inside of.
+    0x4AF20EAA,
     // The icons of the bank and the wallet.
     0x618BDD0F, 0x9EC5C9B7,
 };
@@ -86,10 +88,11 @@ MoneyHud::View MoneyHud::read_view()
         if (!std::isfinite(right) || !std::isfinite(bottom)) {
             continue;
         }
-        if (part == kBank) {
+        if (part == kPlace) {
             home_top_ = is_drawn ? top : home_top_;
             view.home_right = right;
             view.home_top = home_top_;
+            continue;
         }
         if (!is_drawn) {
             continue;

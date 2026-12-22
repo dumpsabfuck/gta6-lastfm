@@ -15,7 +15,7 @@ public:
         float top = 0;
         bool is_choosing = false; // in a store: an icon is grey, the one that would not pay
         bool is_full = false;     // the bank and the wallet, as the arrow shows them, and not one that changed
-        float home_right = 0;     // where the bank goes, even when it isn't there
+        float home_right = 0;     // where the first line of money goes, even with none there
         float home_top = 0;
         bool operator==(const View&) const = default;
     };
@@ -30,7 +30,8 @@ private:
     static constexpr int kBank = 0;
     static constexpr int kWallet = 1;
     static constexpr int kLines = 9;
-    static constexpr int kIcons = kLines + 2;
+    static constexpr int kPlace = kLines + 2;
+    static constexpr int kIcons = kPlace + 1;
     static constexpr int kParts = kIcons + 2;
     struct Element {
         uint64_t address = 0; // 0 until it is found
@@ -44,7 +45,7 @@ private:
     uint64_t image_base_;
     Element parts_[kParts];
     uint32_t next_ = 0;
-    float home_top_ = 56; // where the bank last was: until the game first shows it, it waits further down
+    float home_top_ = 56; // the last one with the HUD on the screen, because without it the game may not update it
 };
 
 } // namespace lastfm

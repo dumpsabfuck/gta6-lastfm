@@ -13,7 +13,8 @@ namespace {
 constexpr uint32_t kBank = 0x2020CA33;
 constexpr uint32_t kWallet = 0xC5A11701;
 constexpr uint32_t kBag = 0x291D1D15;
-constexpr uint32_t kUnderMoney = 0x95E0BC14;
+constexpr uint32_t kWeapon = 0x95E0BC14;
+constexpr uint32_t kMoneyPlace = 0x4AF20EAA;
 constexpr uint32_t kWalletIcon = 0x9EC5C9B7;
 constexpr uint8_t kShown = 2;
 
@@ -43,6 +44,7 @@ struct Screen {
     Element bank{kBank, 3020, 56, 756, 76};
     Element wallet{kWallet, 3020, 132, 756, 76};
     Element extra{0, 3020, 208, 756, 76};
+    Element place{kMoneyPlace, 3020, 56, 756, 152};
     Element other{1, 0, 0, 9, 9};
     std::vector<const Element*> elements = std::vector<const Element*>(500, &other);
     std::vector<uint8_t> flags = std::vector<uint8_t>(500);
@@ -59,7 +61,8 @@ struct Screen {
         elements[450] = &bank;
         elements[451] = &wallet;
         elements[452] = &extra;
-        flags[450] = flags[451] = flags[452] = kShown;
+        elements[453] = &place;
+        flags[450] = flags[451] = flags[452] = flags[453] = kShown;
     }
 
     // It takes a few frames to go through the list.
@@ -99,7 +102,7 @@ TEST_CASE("the bag of a robbery is money, and what else goes there only takes ro
     screen.bank.bytes[0x157] = screen.wallet.bytes[0x157] = 38;
     screen.extra.put(0x84, kBag);
     CHECK(screen.look() == shown(100, 284));
-    screen.extra.put(0x84, kUnderMoney);
+    screen.extra.put(0x84, kWeapon);
     CHECK(screen.look() == shown(38, 284));
 }
 
@@ -114,17 +117,38 @@ TEST_CASE("a grey icon means the game is asking which money to use")
     CHECK(screen.look() == shown(100, 208));
 }
 
-TEST_CASE("the bank's place is where it last showed")
+TEST_CASE("without money, its place still goes down for a weapon and back up after it")
 {
     Screen screen;
     screen.flags[450] = screen.flags[451] = screen.flags[452] = 0;
-    screen.bank.put(0x124, 296.0f); // before the game first shows it
-    CHECK(screen.look().home_top == 56);
-    screen.bank.put(0x124, 70.0f);
+    screen.place.put(0x120, 3776.0f); // it has no size when it is empty
+    screen.place.put(0x118, 0.0f);
+    CHECK(screen.look() == kHidden);
+
+    screen.extra.put(0x84, kWeapon);
+    screen.flags[452] = kShown;
+    screen.place.put(0x124, 246.0f);
+    CHECK(screen.look() == MoneyHud::View{.home_right = 3776, .home_top = 246});
+
+    screen.bank.put(0x124, 246.0f); // where the bank last showed says nothing
     screen.flags[450] = kShown;
+    screen.look();
+    screen.flags[450] = screen.flags[452] = 0;
+    screen.place.put(0x124, 56.0f);
+    CHECK(screen.look() == kHidden);
+}
+
+TEST_CASE("the money's place only counts with the HUD on the screen")
+{
+    Screen screen;
+    screen.flags[450] = screen.flags[451] = screen.flags[452] = screen.flags[453] = 0;
+    screen.place.put(0x124, 296.0f); // before the game first shows it
+    CHECK(screen.look().home_top == 56);
+    screen.place.put(0x124, 70.0f);
+    screen.flags[453] = kShown;
     CHECK(screen.look().home_top == 70);
-    screen.flags[450] = 0;
-    screen.bank.put(0x124, 296.0f);
+    screen.flags[453] = 0;
+    screen.place.put(0x124, 296.0f);
     CHECK(screen.look().home_top == 70);
 }
 
