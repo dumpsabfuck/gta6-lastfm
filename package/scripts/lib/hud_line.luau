@@ -24,7 +24,8 @@ local ICON_X, ICON_Y = 34, 34.5
 local TEXT_X, TEXT_Y = 87.5, 52.7
 local ROOM = 900
 local WHITE, BLACK = { 249, 249, 249, 1 }, { 17, 17, 17, 1 }
-local RED, GREY = { 235, 48, 56, 1 }, { 112, 112, 112, 1 }
+local RED = { 235, 48, 56, 1 }
+local GREY, TEXT_GREY = { 112, 112, 112, 1 }, { 102, 102, 102, 1 } -- in stores, like the money that won't pay
 local ELLIPSIS, MISSING, SPACE = 0x2026, string.byte("?"), string.byte(" ")
 local ALONE_FOR, FADE_IN, FADE_OUT = 5, 0.25, 0.5 -- seconds
 
@@ -117,7 +118,7 @@ local function draw_icon(right: number, top: number, heard: number)
         draw_part(art, part, x, y, color, 0)
     end
 
-    local color = if money.is_choosing then GREY else RED -- grey in stores, like the money that won't pay
+    local color = if money.is_choosing then GREY else RED
     draw_centered(Art.disc, { 255, 255, 255, 1 })
     local ring = Art.rings[math.floor(#Art.rings * heard / 100)]
     if ring then
@@ -128,10 +129,11 @@ end
 
 local function draw_text(right: number, top: number)
     local x, y = right - TEXT_X - text_width, top + TEXT_Y
+    local text_color = if money.is_choosing then TEXT_GREY else WHITE
     for _, is_outline in { true, false } do -- all the outlines first, so that none covers a letter
         for _, piece in pieces do
             local sheet, letter = piece.sheet, piece.letter
-            local color, down = if is_outline then BLACK else WHITE, if is_outline then sheet.outline else 0
+            local color, down = if is_outline then BLACK else text_color, if is_outline then sheet.outline else 0
             draw_part(sheet, letter, x + piece.x + letter[5], y + letter[6], color, down)
         end
     end

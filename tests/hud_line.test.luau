@@ -107,13 +107,15 @@ T.test("each letter is drawn twice, and the spaces aren't", function()
     T.equal(#step("A B", 0), PIECES_OF_ICON - 1 + 4)
 end)
 
-T.test("the icon is grey while the game is asking which money to use", function()
+T.test("the line is grey while the game is asking which money to use", function()
     show_money(100, true, true)
-    local grey = step("A", 50)[2].color
-    T.equal(grey[1], grey[2])
+    local grey = step("A", 50)
+    T.equal(grey[2].color[1], grey[2].color[2])
+    T.equal(grey[#grey].color[1], 102) -- the text, as grey as the game's own
     show_money(100)
-    local red = step("A", 50)[2].color
-    T.equal(red[1] > red[2], true)
+    local lit = step("A", 50)
+    T.equal(lit[2].color[1] > lit[2].color[2], true)
+    T.equal(lit[#lit].color[1], 249)
 end)
 
 T.test("it goes by the size of the player's screen", function()

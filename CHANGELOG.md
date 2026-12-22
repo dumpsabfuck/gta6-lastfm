@@ -2,6 +2,12 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- In stores, the name of the song on the HUD turns grey too, not only its icon.
+
 ## [1.2.0] - 2026-12-21
 
 ### Added
