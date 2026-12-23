@@ -1,8 +1,9 @@
 """Runs the script tests (*.test.luau) in VISE's fake game.
 
-    python tests/run_script_tests.py <VISE SDK folder>
+    python tests/run_script_tests.py <VISE SDK folder> [scripts folder of the Linux mod]
 
-VISE's runner only knows mods that are loose in the scripts folder, so the package is copied to look like one.
+VISE's runner only knows mods that are loose in the scripts folder, so the package is copied to look like one. The Linux
+mod already is one.
 """
 
 import shutil
@@ -27,10 +28,16 @@ def main() -> int:
     sdk = Path(sys.argv[1]).resolve()
     with tempfile.TemporaryDirectory() as folder:
         mod, tests = Path(folder, "mod"), Path(folder, "tests")
-        copy_loose(SCRIPTS, mod)
+        if len(sys.argv) > 2:
+            shutil.copytree(sys.argv[2], mod)
+        else:
+            copy_loose(SCRIPTS, mod)
         tests.mkdir()
         for test in TESTS.glob("*.test.luau"):
-            shutil.copy(test, tests)
+            text = test.read_text(encoding="utf-8")
+            for module in (mod / "lib" / "lastfm").glob("*.luau"):  # where the Linux mod has them
+                text = text.replace(f'require("{module.stem}")', f'require("lastfm/{module.stem}")')
+            (tests / test.name).write_text(text, encoding="utf-8", newline="\n")
 
         command = [
             sdk / "bin" / "vise-mod-test.exe", mod,

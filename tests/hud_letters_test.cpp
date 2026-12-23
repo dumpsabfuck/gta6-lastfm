@@ -2,6 +2,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cstring>
 
 using namespace lastfm;
@@ -34,7 +35,11 @@ TEST_CASE("finds the font library that is in memory")
     const auto small = fake_library(400'000); // some other file of the game's
     CHECK(copy_font_library().empty());
 
-    const auto library = fake_library(926'563);
+    auto library = fake_library(926'563);
+#ifndef _WIN32
+    CHECK(copy_font_library().empty()); // it has to have the font
+#endif
+    std::copy(kSquareFont.begin() + 8, kSquareFont.end(), library.begin() + 8);
     CHECK(copy_font_library() == library);
 }
 

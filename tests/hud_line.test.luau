@@ -150,3 +150,76 @@ T.test("the game's letters take the place of ours", function()
     T.equal(pieces[4].picture, "game")
     T.equal(pieces[5].picture, "roboto") -- the game has no Cyrillic
 end)
+
+T.test("the plugin gets the line when it is the one to draw it", function()
+    local told: { any } = {}
+    vise.events.on("lastfm.line", function(message: any)
+        table.insert(told, message)
+    end)
+    local function show_plugin_money(opacity: number, right: number, is_choosing: boolean?)
+        vise.events.emit("lastfm.money", {
+            opacity = opacity,
+            right = right,
+            top = 100,
+            is_choosing = is_choosing == true,
+            is_full = true,
+            home_right = 3000,
+            home_top = 20,
+            plugin_draws = true,
+        })
+        T.wait(0)
+    end
+
+    heard_for_long("AЯ")
+    T.wait(0)
+    told = {}
+    show_plugin_money(50, 3000)
+    T.equal(#step("AЯ", 50), 0) -- or it would show twice
+    T.wait(0)
+    T.equal(#told, 1)
+    T.equal(told[1].opacity, 0.5)
+    T.equal(told[1].right, 3000)
+    T.equal(told[1].top, 100)
+    T.equal(#told[1].pieces, PIECES_OF_ICON + 4)
+    T.equal(told[1].pieces[1], "0 -70 -1.5 72 72 0 0 255 255 255")
+    T.equal(string.sub(told[1].pieces[4], 1, 2), "1 ") -- an outline of the game's
+    T.equal(string.find(told[1].pieces[4], " 50 70 0 256 17 17 17$") ~= nil, true)
+    T.equal(string.sub(told[1].pieces[5], 1, 2), "0 ")
+
+    show_plugin_money(100, 2900) -- the same line, somewhere else
+    step("AЯ", 50)
+    T.wait(0)
+    T.equal(told[2].right, 2900)
+    T.equal(told[2].pieces, nil)
+
+    step("AЯ", 60)
+    T.wait(0)
+    T.equal(#told[3].pieces, PIECES_OF_ICON + 4)
+
+    local seen = #told
+    for _, is_choosing in { true, false } do -- into a store and out of it, with the same song
+        show_plugin_money(100, 2900, is_choosing)
+        step("AЯ", 60)
+        T.wait(0)
+        local pieces = told[#told].pieces
+        local color = if is_choosing then " 102 102 102$" else " 249 249 249$"
+        T.equal(string.find(pieces[#pieces], color) ~= nil, true)
+    end
+    T.equal(#told, seen + 2)
+    told = { told[1], told[2], told[3] }
+
+    step("AЯ", 60, nil, 0.1, true) -- the app opens
+    step("AЯ", 60, nil, 0.1, true)
+    T.wait(0)
+    T.equal(#told, 4) -- once is enough
+    T.equal(told[4].opacity, 0)
+
+    step("AЯ", 60)
+    T.wait(0)
+    T.equal(#told[5].pieces, PIECES_OF_ICON + 4)
+
+    step(string.rep("i", 200), 60) -- the most letters that fit
+    T.wait(0)
+    T.equal(#told[6].pieces < 400, true)
+    show_money(0)
+end)

@@ -3,6 +3,7 @@
 #include "hud_letters.hpp"
 #include "listener.hpp"
 #include "money_hud.hpp"
+#include "platform.hpp"
 #include "worker.hpp"
 #include "world_radio.hpp"
 
@@ -11,7 +12,6 @@
 #include <nlohmann/json.hpp>
 
 #include <cstdint>
-#include <filesystem>
 #include <future>
 #include <optional>
 #include <string>
@@ -22,7 +22,7 @@ namespace lastfm {
 // Between the scripts and the worker: counts what the player hears, and tells the scripts what they may show.
 class Mod {
 public:
-    Mod(const vise::Host& host, const std::filesystem::path& package, const std::filesystem::path& data);
+    Mod(const vise::Host& host, const Folders& folders);
 
     // The events, by their names in plugin.cpp.
     void on_sample(const nlohmann::json& message);
@@ -32,6 +32,7 @@ public:
     void on_artist_line(const nlohmann::json& message);
     void on_look_around(const nlohmann::json& message);
     void on_draw_letters(const nlohmann::json&);
+    void on_line(const nlohmann::json& message);
     void on_tick();
     void stop();
 

@@ -2,20 +2,14 @@
 
 #include <vise/swf_raster.hpp>
 
-#include <windows.h>
-
 #include <algorithm>
 #include <cmath>
-#include <cstring>
 #include <numbers>
 #include <string>
 
 namespace lastfm {
 
 namespace {
-
-constexpr size_t kSmallestLibrary = 500'000;
-constexpr size_t kLongestHeader = 64; // what may come before the file in its block of memory
 
 constexpr int32_t kSize = 64; // as the game writes its money on a screen 2160 high
 constexpr int32_t kOutline = 3;
@@ -41,16 +35,6 @@ std::vector<uint32_t> wanted_codes()
     }
     codes.insert(codes.end(), {0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2026});
     return codes;
-}
-
-// A Scaleform file starts with "GFX", a version and its size.
-uint32_t library_size(const uint8_t* start)
-{
-    uint32_t size = 0;
-    if (std::memcmp(start, "GFX", 3) == 0) {
-        std::memcpy(&size, start + 4, sizeof size);
-    }
-    return size;
 }
 
 int32_t floor_divide(int32_t value, int32_t by)
@@ -103,38 +87,6 @@ void paint(LetterSheet& sheet, const Mask& mask, int32_t left, int32_t top)
 }
 
 } // namespace
-
-std::vector<uint8_t> copy_font_library()
-{
-    const HANDLE heap = GetProcessHeap();
-    if (!HeapLock(heap)) {
-        return {};
-    }
-
-    const uint8_t* library = nullptr;
-    size_t size = 0;
-    PROCESS_HEAP_ENTRY block{};
-    while (!library && HeapWalk(heap, &block)) {
-        if (!(block.wFlags & PROCESS_HEAP_ENTRY_BUSY) || block.cbData < kSmallestLibrary) {
-            continue;
-        }
-        const auto* data = static_cast<const uint8_t*>(block.lpData);
-        for (size_t offset = 0; offset < kLongestHeader; offset += 8) {
-            size = library_size(data + offset);
-            if (size >= kSmallestLibrary && offset + size <= block.cbData) {
-                library = data + offset;
-                break;
-            }
-        }
-    }
-
-    std::vector<uint8_t> copy;
-    if (library) {
-        copy.assign(library, library + size);
-    }
-    HeapUnlock(heap);
-    return copy;
-}
 
 LetterSheet draw_letters(const std::vector<uint8_t>& font_library)
 {

@@ -2,11 +2,9 @@
 
 #include "game.hpp"
 #include "https.hpp"
+#include "line.hpp"
 #include "picture.hpp"
-
-#include <windows.h>
-
-#include <shellapi.h>
+#include "platform.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -32,22 +30,11 @@ const char* name_of(AccountState state)
     }
 }
 
-void open_browser(const std::string& url)
-{
-    ShellExecuteA(nullptr, "open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
-}
-
-std::string to_utf8(const std::filesystem::path& path)
-{
-    const std::u8string text = path.generic_u8string();
-    return {text.begin(), text.end()};
-}
-
 } // namespace
 
-Mod::Mod(const vise::Host& vise_host, const std::filesystem::path& package, const std::filesystem::path& data)
-    : host(vise_host), icon_path_(to_utf8(package / "assets" / "icon.png")),
-      worker_(LastfmApi(LASTFM_API_KEY, LASTFM_API_SECRET, send_https), data, open_browser,
+Mod::Mod(const vise::Host& vise_host, const Folders& folders)
+    : host(vise_host), icon_path_(folders.icon),
+      worker_(LastfmApi(LASTFM_API_KEY, LASTFM_API_SECRET, send_https), folders.data, open_browser,
           [this](const std::string& text) { host.log(VISE_LOG_INFO, "lastfm: " + text); }),
       world_radio_(game::image_base()), money_hud_(game::image_base())
 {
@@ -112,6 +99,11 @@ void Mod::on_draw_letters(const json&)
     }
 }
 
+void Mod::on_line(const json& message)
+{
+    show_line(message);
+}
+
 void Mod::stop()
 {
     game::clear_artist_line();
@@ -151,7 +143,7 @@ void Mod::tell_script()
         {"account", name_of(status.account)},
         {"user", status.user},
         {"sent", status.sent},
-        {"icon_path", icon_path_}, // VISE only takes a full path for map icons
+        {"icon_path", icon_path_},
     };
     if (status.last_sent) {
         state["last_sent"] = {{"artist", status.last_sent->artist}, {"title", status.last_sent->title}};
@@ -193,6 +185,7 @@ void Mod::tell_money()
         {"is_full", view.is_full},
         {"home_right", view.home_right},
         {"home_top", view.home_top},
+        {"plugin_draws", plugin_draws_line()},
     };
     if (host.emit_event("lastfm.money", money.dump(), VISE_EVENT_EMIT_DEFERRED) == VISE_OK) {
         last_money_ = view;

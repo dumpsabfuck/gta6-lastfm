@@ -1,9 +1,5 @@
 #include "lastfm_api.hpp"
 
-#include <windows.h>
-
-#include <bcrypt.h>
-
 #include <algorithm>
 #include <array>
 #include <format>
@@ -97,19 +93,6 @@ Response LastfmApi::send(Verb verb, const Params& params) const
 
     const auto error = static_cast<ApiError>(body.value("error", 0));
     return {std::move(body), error};
-}
-
-std::string md5(const std::string& text)
-{
-    std::array<unsigned char, 16> hash{};
-    BCryptHash(BCRYPT_MD5_ALG_HANDLE, nullptr, 0, reinterpret_cast<PUCHAR>(const_cast<char*>(text.data())),
-        static_cast<ULONG>(text.size()), hash.data(), static_cast<ULONG>(hash.size()));
-
-    std::string hex;
-    for (const unsigned char byte : hash) {
-        hex += std::format("{:02x}", byte);
-    }
-    return hex;
 }
 
 } // namespace lastfm

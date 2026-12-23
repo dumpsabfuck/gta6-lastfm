@@ -1,0 +1,23 @@
+# On Linux, VISE copies the scripts of every mod to the same folder, where `@/` means nothing and two files of the same
+# name fight for the place. So everything but the first script goes to lib/lastfm, and the paths say so.
+function(stage_linux_scripts package target)
+    file(GLOB_RECURSE scripts RELATIVE ${package}/scripts CONFIGURE_DEPENDS ${package}/scripts/*.luau)
+    foreach(script IN LISTS scripts)
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${package}/scripts/${script})
+        file(READ ${package}/scripts/${script} text)
+        string(REPLACE "require(\"@/" "require(\"lastfm/" text "${text}")
+        string(REPLACE "\"@/assets/" "\"lib/lastfm/" text "${text}")
+        if(text MATCHES "\"@/")
+            message(FATAL_ERROR "${script} has a path that doesn't work on Linux")
+        endif()
+        if(script STREQUAL "main.luau")
+            set(script lastfm.luau) # its settings go in lastfm.json, as on Windows
+        else()
+            string(REGEX REPLACE "^lib/" "lib/lastfm/" script ${script})
+        endif()
+        file(WRITE ${target}/${script}.new "${text}")
+        file(COPY_FILE ${target}/${script}.new ${target}/${script} ONLY_IF_DIFFERENT)
+        file(REMOVE ${target}/${script}.new)
+    endforeach()
+    file(COPY ${package}/assets/ DESTINATION ${target}/lib/lastfm)
+endfunction()

@@ -21,6 +21,9 @@ LastfmApi answering(std::optional<std::string> answer, std::string* form = nullp
 TEST_CASE("md5")
 {
     CHECK(md5("abc") == "900150983cd24fb0d6963f7d28e17f72");
+    CHECK(md5("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789") == "d174ab98d277d9f5a5611c2c9f419d9f");
+    CHECK(md5("12345678901234567890123456789012345678901234567890123456789012345678901234567890") ==
+        "57edf4a22be3c955ac49da2e2107b67a");
 }
 
 TEST_CASE("a request that changes something is signed")

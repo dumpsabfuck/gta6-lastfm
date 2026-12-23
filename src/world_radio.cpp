@@ -1,8 +1,10 @@
 #include "world_radio.hpp"
 
-#include <windows.h>
+#include "game_call.hpp"
+#include "guard.hpp"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <format>
 #include <iterator>
@@ -50,9 +52,9 @@ struct EmitterStation {
     uint64_t station = 0;
     uint64_t rest[2]{};
 };
-using EmitterFunction = bool(uint64_t entity, Pair* emitter);
-using EmitterStationFunction = void(EmitterStation* station, const Pair* emitter);
-using AudioFunction = uint64_t(uint64_t entity);
+using EmitterFunction = bool(GAME_CALL*)(uint64_t entity, Pair* emitter);
+using EmitterStationFunction = void(GAME_CALL*)(EmitterStation* station, const Pair* emitter);
+using AudioFunction = uint64_t(GAME_CALL*)(uint64_t entity);
 constexpr int kCreateHandle = 2;
 
 template <typename T>
@@ -117,7 +119,7 @@ std::optional<std::vector<std::string>> WorldRadio::step()
     std::vector<std::string> handles;
     for (auto radio = found_.radios; radio != end; ++radio) {
         if (const auto handle = find_handle(*radio)) {
-            handles.push_back(std::format("{:016x}{:016x}", _byteswap_uint64(handle->low), _byteswap_uint64(handle->high)));
+            handles.push_back(std::format("{:016x}{:016x}", std::byteswap(handle->low), std::byteswap(handle->high)));
         }
     }
     center_.reset();
@@ -128,10 +130,7 @@ std::optional<std::vector<std::string>> WorldRadio::step()
 void WorldRadio::search() noexcept
 {
     bool is_done = true;
-    __try {
-        is_done = search_list();
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-    }
+    guarded([&] { is_done = search_list(); });
     if (is_done) {
         next_ = 0;
         ++list_;
@@ -177,29 +176,29 @@ std::optional<float> WorldRadio::radio_distance(uint64_t entity) const
 // Looks again, because it was found some frames ago and something else may be in its place.
 std::optional<WorldRadio::Handle> WorldRadio::find_handle(const Radio& radio) const noexcept
 {
-    using HandleFunction = void(uint64_t entity, Handle* handle, int mode);
-    __try {
+    using HandleFunction = void(GAME_CALL*)(uint64_t entity, Handle* handle, int mode);
+    std::optional<Handle> found;
+    const bool is_safe = guarded([&] {
         const uint64_t entity = entity_at(read_list(image_base_, radio.list), radio.index);
         if (!radio_distance(entity)) {
-            return std::nullopt;
+            return;
         }
         Handle handle;
-        reinterpret_cast<HandleFunction*>(image_base_ + kHandleOffset)(entity, &handle, kCreateHandle);
-        return handle;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        return std::nullopt;
-    }
+        reinterpret_cast<HandleFunction>(image_base_ + kHandleOffset)(entity, &handle, kCreateHandle);
+        found = handle;
+    });
+    return is_safe ? found : std::nullopt;
 }
 
 bool WorldRadio::has_station(uint64_t entity) const
 {
     uint64_t station = 0;
     Pair emitter;
-    if (reinterpret_cast<EmitterFunction*>(image_base_ + kEmitterOffset)(entity, &emitter)) {
+    if (reinterpret_cast<EmitterFunction>(image_base_ + kEmitterOffset)(entity, &emitter)) {
         EmitterStation found;
-        reinterpret_cast<EmitterStationFunction*>(image_base_ + kEmitterStationOffset)(&found, &emitter);
+        reinterpret_cast<EmitterStationFunction>(image_base_ + kEmitterStationOffset)(&found, &emitter);
         station = found.station;
-    } else if (const uint64_t audio = reinterpret_cast<AudioFunction*>(image_base_ + kAudioOffset)(entity)) {
+    } else if (const uint64_t audio = reinterpret_cast<AudioFunction>(image_base_ + kAudioOffset)(entity)) {
         station = read<uint64_t>(audio + 0x1C0);
     }
 

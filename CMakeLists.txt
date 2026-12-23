@@ -7,8 +7,17 @@ project(gta6-lastfm VERSION ${version} LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded") # so players don't need to install anything
-add_compile_options(/W4 /WX /utf-8)
-add_compile_definitions(NOMINMAX WIN32_LEAN_AND_MEAN)
+if(WIN32)
+    add_compile_options(/W4 /WX /utf-8)
+    add_compile_definitions(NOMINMAX WIN32_LEAN_AND_MEAN)
+else()
+    if(NOT CMAKE_BUILD_TYPE)
+        set(CMAKE_BUILD_TYPE Release)
+    endif()
+    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+    set(CMAKE_CXX_VISIBILITY_PRESET hidden)
+    add_compile_options(-Wall -Wextra -Werror -Wno-missing-field-initializers)
+endif()
 
 # ---- Dependencies ----
 
@@ -29,7 +38,21 @@ FetchContent_Declare(vise
     URL_HASH SHA256=0674fa531d03b715aa6a40cbfb113e13b130512e11880f3351b76a97e9bae6f8
 )
 FetchContent_MakeAvailable(json doctest vise)
-find_package(VISE CONFIG REQUIRED PATHS ${vise_SOURCE_DIR} NO_DEFAULT_PATH)
+if(WIN32)
+    find_package(VISE CONFIG REQUIRED PATHS ${vise_SOURCE_DIR} NO_DEFAULT_PATH)
+else()
+    # The VISE of PengVIn takes the same plugins, so the headers are all it needs.
+    add_library(vise_headers INTERFACE)
+    target_include_directories(vise_headers SYSTEM INTERFACE ${vise_SOURCE_DIR}/include)
+    add_library(vise::sdk_cpp ALIAS vise_headers)
+
+    # Under the GPL, version 3 or later, so it stays out of this repo.
+    set(PENGVIN_MODS https://git.gtahub.st/api/v1/repos/pengvin-community/pengvin-community-mods/raw)
+    file(DOWNLOAD
+        "${PENGVIN_MODS}/sdk/pengvin-mod/include/pengvin_mod.h?ref=f6a57e068f3056502e7ef1bf59071fef8e4a1ef5"
+        ${CMAKE_BINARY_DIR}/pengvin/pengvin_mod.h
+        EXPECTED_HASH SHA256=e3c0b9283b3152e38334f6007eb9563866de7ca2440be01d4cc1d983fc338fe2)
+endif()
 
 # What VISE reads the game's fonts with, which its SDK leaves out.
 set(FONT_READER ${CMAKE_BINARY_DIR}/font_reader)
@@ -48,19 +71,40 @@ add_library(core STATIC
     src/catalog.cpp
     src/files.cpp
     src/hud_letters.cpp
-    src/https.cpp
     src/lastfm_api.cpp
     src/listener.cpp
+    src/md5.cpp
     src/money_hud.cpp
     src/play.cpp
     src/play_store.cpp
+    src/png.cpp
     src/scrobbler.cpp
-    src/session_file.cpp
     src/song_names.cpp
     src/worker.cpp
 )
 target_include_directories(core PUBLIC src)
-target_link_libraries(core PUBLIC nlohmann_json::nlohmann_json bcrypt crypt32 winhttp PRIVATE font_reader)
+target_link_libraries(core PUBLIC nlohmann_json::nlohmann_json PRIVATE font_reader)
+if(WIN32)
+    target_sources(core PRIVATE
+        src/windows/font_library.cpp
+        src/windows/guard.cpp
+        src/windows/https.cpp
+        src/windows/session_file.cpp
+        src/windows/write_file.cpp
+    )
+    target_link_libraries(core PUBLIC crypt32 winhttp)
+else()
+    target_sources(core PRIVATE
+        src/linux/font_library.cpp
+        src/linux/guard.cpp
+        src/linux/https.cpp
+        src/linux/line.cpp
+        src/linux/programs.cpp
+        src/linux/session_file.cpp
+        src/linux/write_file.cpp
+    )
+    target_include_directories(core SYSTEM PUBLIC ${CMAKE_BINARY_DIR}/pengvin)
+endif()
 
 set(LASTFM_API_KEY "$ENV{LASTFM_API_KEY}" CACHE STRING "From https://www.last.fm/api/account/create")
 set(LASTFM_API_SECRET "$ENV{LASTFM_API_SECRET}" CACHE STRING "The key's shared secret")
@@ -68,21 +112,38 @@ set(LASTFM_API_SECRET "$ENV{LASTFM_API_SECRET}" CACHE STRING "The key's shared s
 add_library(lastfm MODULE
     src/game.cpp
     src/mod.cpp
-    src/picture.cpp
     src/plugin.cpp
     src/world_radio.cpp
 )
-target_link_libraries(lastfm PRIVATE core vise::sdk_cpp shell32)
+target_link_libraries(lastfm PRIVATE core vise::sdk_cpp)
 target_compile_definitions(lastfm PRIVATE
     LASTFM_API_KEY="${LASTFM_API_KEY}"
     LASTFM_API_SECRET="${LASTFM_API_SECRET}"
     LASTFM_VERSION="${PROJECT_VERSION}"
 )
-set_target_properties(lastfm PROPERTIES PREFIX "" SUFFIX ".asi")
 
-# `cmake --install <build> --prefix <folder>` leaves there what goes in the game's folder.
-install(DIRECTORY package/ DESTINATION packages/lastfm)
-install(TARGETS lastfm LIBRARY DESTINATION packages/lastfm/plugins)
+# `cmake --install <build> --prefix <folder>` leaves there what goes in the game's folder, or in the mods' on Linux.
+include(src/linux/scripts.cmake)
+set(LINUX_SCRIPTS ${CMAKE_BINARY_DIR}/linux_scripts)
+stage_linux_scripts(${CMAKE_SOURCE_DIR}/package ${LINUX_SCRIPTS})
+if(WIN32)
+    target_sources(lastfm PRIVATE src/windows/picture.cpp src/windows/platform.cpp)
+    target_link_libraries(lastfm PRIVATE shell32)
+    set_target_properties(lastfm PROPERTIES PREFIX "" SUFFIX ".asi")
+    install(DIRECTORY package/ DESTINATION packages/lastfm)
+    install(TARGETS lastfm LIBRARY DESTINATION packages/lastfm/plugins)
+else()
+    target_sources(lastfm PRIVATE src/linux/entry.cpp src/linux/platform.cpp)
+    # VISE and other mods have functions of the same names, and each has to use its own.
+    target_link_options(lastfm PRIVATE -Wl,-Bsymbolic -Wl,--no-undefined)
+    configure_file(src/linux/mod.toml.in mod.toml @ONLY)
+    install(FILES ${CMAKE_BINARY_DIR}/mod.toml DESTINATION lastfm)
+    install(TARGETS lastfm LIBRARY DESTINATION lastfm)
+    install(DIRECTORY ${LINUX_SCRIPTS}/ DESTINATION lastfm/scripts)
+    install(DIRECTORY package/licenses src/linux/licenses DESTINATION lastfm)
+    install(FILES LICENSE DESTINATION lastfm/licenses RENAME lastfm.txt)
+    install(FILES package/assets/icon.png DESTINATION lastfm) # for the list of mods. The scripts have theirs
+endif()
 
 # ---- Tests ----
 
@@ -95,11 +156,31 @@ add_executable(core_tests
     tests/money_hud_test.cpp
     tests/play_store_test.cpp
     tests/play_test.cpp
+    tests/png_test.cpp
     tests/scrobbler_test.cpp
     tests/song_names_test.cpp
 )
 target_link_libraries(core_tests PRIVATE core doctest::doctest_with_main)
+target_compile_definitions(core_tests PRIVATE LASTFM_HUD_PICTURE="${CMAKE_SOURCE_DIR}/package/assets/hud.png")
 add_test(NAME core COMMAND core_tests)
+if(NOT WIN32)
+    target_sources(core_tests PRIVATE
+        tests/linux/entry_test.cpp
+        tests/linux/fake_pengvin.cpp
+        tests/linux/files_test.cpp
+        tests/linux/guard_test.cpp
+        tests/linux/https_test.cpp
+        tests/linux/line_test.cpp
+        tests/linux/programs_test.cpp
+    )
+    add_dependencies(core_tests lastfm)
+    target_compile_definitions(core_tests PRIVATE LASTFM_LIBRARY="$<TARGET_FILE:lastfm>")
+endif()
 
-find_package(Python3 REQUIRED COMPONENTS Interpreter)
-add_test(NAME scripts COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/run_script_tests.py ${vise_SOURCE_DIR})
+# VISE's fake game only runs on Windows, so the scripts of both systems are tested there.
+if(WIN32)
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    set(SCRIPT_TESTS Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/run_script_tests.py ${vise_SOURCE_DIR})
+    add_test(NAME scripts COMMAND ${SCRIPT_TESTS})
+    add_test(NAME linux_scripts COMMAND ${SCRIPT_TESTS} ${LINUX_SCRIPTS})
+endif()

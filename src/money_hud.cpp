@@ -1,6 +1,6 @@
 #include "money_hud.hpp"
 
-#include <windows.h>
+#include "guard.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -52,12 +52,12 @@ struct MoneyHud::List {
 // The game may take its interface down while we look at it.
 MoneyHud::View MoneyHud::look() noexcept
 {
-    __try {
-        return read_view();
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    View view;
+    if (!guarded([&] { view = read_view(); })) {
         std::fill(std::begin(parts_), std::end(parts_), Element{});
         return {};
     }
+    return view;
 }
 
 MoneyHud::View MoneyHud::read_view()

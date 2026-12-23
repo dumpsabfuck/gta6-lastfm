@@ -1,0 +1,8 @@
+name = "Last.fm"
+version = "@PROJECT_VERSION@"
+author = "Yan"
+description = "Scrobbles the songs you hear in the game."
+library = "liblastfm.so"
+abi = "1.6"
+requires = ["vise"]
+network = true

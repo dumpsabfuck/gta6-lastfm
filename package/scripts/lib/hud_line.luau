@@ -31,13 +31,24 @@ local ALONE_FOR, FADE_IN, FADE_OUT = 5, 0.25, 0.5 -- seconds
 
 local art: Sheet = { picture = nil, width = Art.width, height = Art.height, outline = Art.outline, letters = Art.letters }
 local game_letters: Sheet? = nil -- until the plugin draws them, and it may not find them
-local money = { opacity = 0, right = 0, top = 0, is_choosing = false, is_full = false, home_right = 0, home_top = 0 }
+local money = {
+    opacity = 0,
+    right = 0,
+    top = 0,
+    is_choosing = false,
+    is_full = false,
+    home_right = 0,
+    home_top = 0,
+    plugin_draws = false,
+}
 local title = ""
 local pieces: { Piece } = {}
 local text_width = 0
 local song_shown: string? = nil
 local since_song = math.huge
 local was_under_money = false
+local for_plugin: { string }? = nil -- the parts, while they are laid out for the plugin to draw
+local told_parts: string? = nil -- nil when the plugin shows nothing
 
 local HudLine = {}
 
@@ -104,6 +115,12 @@ end
 
 local function draw_part(sheet: Sheet, part: { number }, x: number, y: number, color: Draw.Color, down: number)
     local left, top, width, height = part[1], part[2] + down, part[3], part[4]
+    if for_plugin then
+        local source = if sheet == art then 0 else 1
+        local red, green, blue = color[1], color[2], color[3]
+        table.insert(for_plugin, `{source} {x} {y} {width} {height} {left} {top} {red} {green} {blue}`)
+        return
+    end
     Draw.image(sheet.picture :: Draw.Picture, x * SCALE, y * SCALE, width * SCALE, height * SCALE, color, {
         left / sheet.width,
         top / sheet.height,
@@ -136,6 +153,34 @@ local function draw_text(right: number, top: number)
             local color, down = if is_outline then BLACK else text_color, if is_outline then sheet.outline else 0
             draw_part(sheet, letter, x + piece.x + letter[5], y + letter[6], color, down)
         end
+    end
+end
+
+-- {opacity, right, top, pieces}: where the line is, in units of the HUD, and its parts when they changed. Each part is a
+-- text, because VISE drops an event with more than 512 values: whether it is from the game's letters, its place from the
+-- line's, its size, its place in the picture and its color.
+local function tell_plugin(opacity: number, right: number, top: number, heard: number)
+    local parts = {}
+    for_plugin = parts
+    draw_icon(0, 0, heard)
+    draw_text(0, 0)
+    for_plugin = nil
+
+    local text = table.concat(parts, "\n")
+    local has_changed = text ~= told_parts
+    told_parts = text
+    vise.events.emit("lastfm.line", {
+        opacity = opacity,
+        right = right,
+        top = top,
+        pieces = if has_changed then parts else nil,
+    })
+end
+
+local function hide()
+    if told_parts then
+        told_parts = nil
+        vise.events.emit("lastfm.line", { opacity = 0 })
     end
 end
 
@@ -193,11 +238,10 @@ local function place(): (number?, number, number)
     return nil, 0, 0
 end
 
--- With the app open, it only keeps up with the songs: VISE has a single frame for each tick, and the app takes it.
-function HudLine.step(elapsed: number, state: any, is_app_open: boolean)
+local function show(elapsed: number, state: any, is_app_open: boolean): boolean
     local song = state.song
     if state.account ~= "signed_in" or not song or not song.heard then
-        return
+        return false
     end
     local key = `{song.artist}\n{song.title}`
     if key ~= song_shown then
@@ -205,14 +249,18 @@ function HudLine.step(elapsed: number, state: any, is_app_open: boolean)
     end
     since_song += elapsed
     if is_app_open or not load() then
-        return
+        return false
     end
     local opacity, right, top = place()
     if not opacity then
-        return
+        return false
     end
     if song.title ~= title then
         lay_out(song.title)
+    end
+    if money.plugin_draws then
+        tell_plugin(opacity, right, top, song.heard)
+        return true
     end
 
     fit_screen()
@@ -224,6 +272,14 @@ function HudLine.step(elapsed: number, state: any, is_app_open: boolean)
         Draw.set_alpha(1)
     end
     Draw.end_frame()
+    return true
+end
+
+-- With the app open, it only keeps up with the songs: VISE has a single frame for each tick, and the app takes it.
+function HudLine.step(elapsed: number, state: any, is_app_open: boolean)
+    if not show(elapsed, state, is_app_open) then
+        hide()
+    end
 end
 
 return HudLine
