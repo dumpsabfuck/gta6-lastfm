@@ -6,36 +6,39 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- Linux support, as a mod for PengVIn. It needs the VISE from pengvin-community-mods.
+- Linux support, through PengVIn. It needs VISE from pengvin-community-mods.
 
 ### Fixed
 
-- In stores, the name of the song on the HUD turns grey too, not only its icon.
+- The song's name on the HUD now turns grey in stores, like its icon.
 
 ## [1.2.0] - 2026-12-21
 
 ### Added
 
-- The song on the HUD for a few seconds when it starts, and under your money with the arrow, with the way to the scrobble around the icon.
+- The song's name on the HUD, for a few seconds when it starts.
+- The song's name under your money, when you press down on the D-pad.
+- A ring around the icon that fills up until the song scrobbles.
 
 ## [1.1.0] - 2026-12-21
 
 ### Added
 
-- Scrobbles for the radios around you: speakers, boomboxes and other cars.
-- Switches in the app for the car radio, the headphones and the radios nearby.
+- Scrobbles from radios nearby: speakers, boomboxes and other cars.
+- Separate switches in the app for `Car radio`, `Headphones` and `Radios nearby`.
 
 ### Removed
 
-- The single switch for scrobbling. If it was off, the new ones start off.
+- The single switch for scrobbling. If you had it off, the new ones start off too.
 
 ## [1.0.0] - 2026-12-21
 
 ### Added
 
-- Scrobbles for the songs on the car radio and the headphones, with the song on your profile while it plays.
-- A Last.fm app on the in-game phone, to connect the account and change the settings.
-- Your scrobbles of the song under the artist, on the radio menu.
-- A notice when a song is scrobbled.
-- Stations from other mods, off by default.
-- Texts in 13 languages.
+- Scrobbles from the car radio and the headphones.
+- The song on your Last.fm profile while it plays.
+- A Last.fm app on the in-game phone, to connect your account and change the settings.
+- How many scrobbles you have of the song, on the radio menu.
+- An alert when a song scrobbles.
+- Support for stations from other mods, off by default.
+- Support for 13 languages.

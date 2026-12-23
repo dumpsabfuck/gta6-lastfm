@@ -12,21 +12,23 @@
 [![english](https://img.shields.io/badge/-English-F0F0F0)](README.md)
 [![português](https://img.shields.io/badge/-Português%20Brasileiro-F0F0F0)](README.br.md)
 
-Scrobble the songs you hear in GTA VI: in the car, on the headphones or on a radio nearby! <br>
-You connect your account and change the settings in an app on the in-game phone <br>
-When a song starts, it shows up for a few seconds where the bank goes, and with the arrow it shows under your money. The radio tells how many scrobbles you have of it :)
+Scrobble the songs you hear in GTA VI: in the car, on your headphones or from a radio nearby! <br>
+Connect your account and change the settings in the Last.fm app, on your in-game phone <br>
+Songs show up on screen when they start, and the radio menu shows your scrobbles of each one :)
 
-<img src="images/app.png" width="300" alt="The app with a song playing: 51 scrobbles of this song">
-<img src="images/app-signed-out.png" width="300" alt="The app before connecting an account">
+<img src="images/app.png" width="300" alt="The Last.fm app with a song playing and 51 scrobbles of it">
+<img src="images/app-signed-out.png" width="300" alt="The Last.fm app before connecting an account">
 
 </div>
 <br>
 
 ## Installation
 
+### Windows
+
 1. Install [VISE](https://github.com/letilav0/VISE#install-30-seconds) 0.9.5 or newer
 2. Download [gta6-lastfm.zip](https://github.com/dumpsabfuck/gta6-lastfm/releases/latest/download/gta6-lastfm.zip)
-3. Extract it into the folder where VISE is (the one with `vise.ini`). It should look something like this:
+3. Extract it into your game folder, where `vise.ini` is. It should look something like this:
 
    ```
    📂 your game folder
@@ -37,69 +39,119 @@ When a song starts, it shows up for a few seconds where the bank goes, and with 
    └── 📂 scripts
    ```
 
-4. Start the game, open the phone and go to the Last.fm app
-5. Pick `Connect account` and approve it in the browser that opens
-6. That's it, turn on a radio: in the car, on the headphones or near you :)
-
-To update, extract the new ZIP over the old one. Your account and settings stay.
+4. Start the game, take out your phone and open the Last.fm app
+5. Pick `Connect account` and approve it in your PC's browser
+6. That's it, turn on the radio and enjoy :)
 
 ### Linux
 
-1. Install PengVIn 0.3.1 or newer, and `curl`, `xdg-utils` and `g++` from your distro
-2. In the PengVIn launcher, open `Mods`, choose your mods folder and install VISE in `Browse`. It has to be this one, from [pengvin-community-mods](https://git.gtahub.st/pengvin-community/pengvin-community-mods)
-3. Download [gta6-lastfm-linux.zip](https://github.com/dumpsabfuck/gta6-lastfm/releases/latest/download/gta6-lastfm-linux.zip) and extract it into the same folder
-4. Back in `Mods`, turn on Last.fm, and VISE if it's off
-5. Go on from step 4 above :)
+1. Install PengVIn 0.3.1 or newer
+2. Install `curl`, `xdg-utils` and `g++` too, from your distro
+3. In the PengVIn launcher, open `Mods` and choose your mods folder
+4. In `Browse`, install VISE from [pengvin-community-mods](https://git.gtahub.st/pengvin-community/pengvin-community-mods) (it has to be that one)
+5. Download [gta6-lastfm-linux.zip](https://github.com/dumpsabfuck/gta6-lastfm/releases/latest/download/gta6-lastfm-linux.zip) and extract it into your mods folder
+6. Go back to `Mods` and make sure VISE and Last.fm are both on
+7. Start the game, take out your phone and open the Last.fm app
+8. Pick `Connect account` and approve it in your PC's browser
+9. That's it, turn on the radio and enjoy :)
+
+### Updating
+
+Extract the new ZIP over the old one. You won't lose your login or settings.
 
 ## Uninstall
 
-Delete the `packages/lastfm` folder. To delete your account and settings too, delete `lastfm` and `lastfm.json` in `scripts/.data`.
+On Windows, delete the `packages/lastfm` folder. To delete your login and settings too:
 
-On Linux, delete the `lastfm` folder in your mods folder. To delete your account and settings too, delete `.pengvin/data/lastfm` and `.pengvin/data/vise/scripts/.data/lastfm.json` there.
+- `scripts/.data/lastfm`
+- `scripts/.data/lastfm.json`
+
+On Linux, delete the `lastfm` folder from your mods folder. To delete your login and settings too, in that same folder:
+
+- `.pengvin/data/lastfm`
+- `.pengvin/data/vise/scripts/.data/lastfm.json`
 
 ## FAQ
 
 <details>
     <summary>
-        <strong>When does a song count?</strong>
+        <strong>When does a song scrobble?</strong>
     </summary>
 
-It's Last.fm's own rule: the song has to be longer than 30 seconds, and you have to hear half of it or 4 minutes, whichever comes first. Only what your character hears counts, on the car radio, on the headphones or on a radio nearby. Moving away stops the count, and coming back to the same song picks up where you left off.
+When you've heard half of it or 4 minutes, whichever comes first. <br>
+That's Last.fm's own rule, and the song has to be longer than 30 seconds.
 
-In the app, you can choose what counts: the car radio, the headphones and the radios nearby.
+If you walk away from a radio and come back to the same song, the mod picks up where you left off.
+
+In the app, you choose what scrobbles: `Car radio`, `Headphones` and `Radios nearby`.
 
 </details>
 
 <details>
     <summary>
-        <strong>Does it work with mods that add stations?</strong>
+        <strong>Where does the song show up on screen?</strong>
     </summary>
 
-Yes, but they don't count unless you turn on `Include mod stations` in the app. If the mod plays your Spotify, and your Spotify already scrobbles by itself, leave it off, or each song will count twice.
+When it starts, its name shows up in the corner for about 5 seconds, where your money usually is. <br>
+To see it again, press down on the D-pad: it shows up under your money.
 
-Mods that replace the songs of the game's own stations always count, because the mod can't tell them apart.
+The ring around the icon fills up as you listen, and it's full when it's time to scrobble.
+
+On the radio menu, your scrobble count for the song is under the artist's name.
 
 </details>
 
 <details>
     <summary>
-        <strong>What if I lose my connection?</strong>
+        <strong>Does it work with stations from mods?</strong>
     </summary>
 
-The songs wait on your PC and go when it's back, even if you close the game. Last.fm only takes songs from the last two weeks.
+Yes, just turn on `Include mod stations` in the app.
+
+If the mod plays your Spotify and Spotify already scrobbles on its own, leave it off. <br>
+Otherwise, every song will scrobble twice.
+
+If a mod replaces the songs on the game's own stations, they scrobble even with the option off. <br>
+There's no way to tell them from the original ones.
 
 </details>
 
 <details>
     <summary>
-        <strong>Where is my account stored?</strong>
+        <strong>What if my internet goes down?</strong>
     </summary>
 
-In `scripts/.data/lastfm`. The mod never sees your password, only a key that Last.fm gives it, and that key is encrypted for your Windows user.
+Your scrobbles are saved on your PC and sent when it's back. <br>
+If you close the game before that, they'll be sent the next time you play.
 
-On Linux, it's in `.pengvin/data/lastfm/account`, in your mods folder, and the key is **not encrypted**: only your user can open the file, but any program you run can read it.
+Just don't wait more than two weeks, because Last.fm doesn't accept scrobbles that old.
 
-You can also take the access back [on Last.fm](https://www.last.fm/settings/applications).
+</details>
+
+<details>
+    <summary>
+        <strong>What if the game updates?</strong>
+    </summary>
+
+The mod only works on the game version at the top of this page. <br>
+On any other, the app won't be on your phone, and you'll have to wait for a new version of the mod.
+
+</details>
+
+<details>
+    <summary>
+        <strong>Can the mod see my password?</strong>
+    </summary>
+
+No. You log in on Last.fm's website, and the mod only gets an access key.
+
+On Windows, the key is in `scripts/.data/lastfm`, encrypted with your Windows account.
+
+On Linux, it's in `.pengvin/data/lastfm/account`, in your mods folder, and it's **not encrypted**. <br>
+Only your user can open the file, but any program you run can read it.
+
+To sign out, pick `Account` in the app and press again to confirm. <br>
+To cut off the mod's access, remove it [in your Last.fm settings](https://www.last.fm/settings/applications).
 
 </details>
 
@@ -108,9 +160,16 @@ You can also take the access back [on Last.fm](https://www.last.fm/settings/appl
         <strong>Can I change the language?</strong>
     </summary>
 
-It follows the game's. The app is in English when the game is in Chinese, Japanese or Korean, but the radio and the notices are translated.
+The mod uses the same language as the game, so just change it there. <br>
+In Chinese, Japanese and Korean, the app is in English, but the rest is translated.
 
-To fix a text, edit the files in [`i18n`](package/scripts/lib/i18n). To add a language, copy `en.luau`, translate it and list it in [`language.luau`](package/scripts/lib/language.luau).
+Found a mistake in a translation? They're all in [`i18n`](package/scripts/lib/i18n).
+
+To add a language:
+
+1. Copy `en.luau` and translate it
+2. In `tags`, put the new language's codes
+3. Add the file to the list in [`language.luau`](package/scripts/lib/language.luau)
 
 </details>
 
@@ -119,7 +178,9 @@ To fix a text, edit the files in [`i18n`](package/scripts/lib/i18n). To add a la
         <strong>How do I build it?</strong>
     </summary>
 
-You'll need Visual Studio 2022 with C++, CMake 3.25, Python 3 and a [Last.fm API key](https://www.last.fm/api/account/create):
+First, create a [Last.fm API key](https://www.last.fm/api/account/create).
+
+On Windows, you'll need Visual Studio 2022 with C++, CMake 3.25 and Python 3:
 
 ```powershell
 $env:LASTFM_API_KEY = "your key"
@@ -130,7 +191,7 @@ ctest --test-dir build -C Release
 cmake --install build --config Release --prefix "{GAME_FOLDER_PATH}"
 ```
 
-On Linux, you'll need GCC 14, CMake 3.25 and the same key:
+On Linux, you'll need GCC 14 and CMake 3.25:
 
 ```sh
 export LASTFM_API_KEY="your key"
@@ -145,28 +206,40 @@ cmake --install build --prefix "{MODS_FOLDER_PATH}"
 
 <details>
     <summary>
-        <strong>What's going on under the hood?</strong>
+        <strong>How does it work under the hood?</strong>
     </summary>
 
-The scripts in `package/scripts` draw what you see. Once a second, they ask the game what is playing and send it to the plugin made from the code in `src`:
+The scripts in `package/scripts` handle what you see. <br>
+Every second, they tell the plugin what's playing. The plugin's code is in `src`:
 
-- `listener.cpp` turns those samples into plays, following the song's own clock, so a paused song doesn't count.
-- `catalog.cpp` finds each song on Last.fm. The game writes "TRAVIS SCOTT FT. PLAYBOI CARTI", and Last.fm has the song under a single artist, with the guest in the title or not. The version with the most listeners wins.
-- `scrobbler.cpp` sends the plays. `worker.cpp` runs it on a thread of its own, so the network never holds the game.
-- `world_radio.cpp` finds the speakers, boomboxes and cars playing around your character.
-- `money_hud.cpp` finds the money on the HUD, and `hud_letters.cpp` draws the letters of the line under it from the font in your own game.
-- Only `game.cpp`, `money_hud.cpp` and `world_radio.cpp` have addresses from the game. In a version they don't know, the plugin doesn't load and the mod stays quiet.
-- `src/windows` and `src/linux` have what each system does its own way. On Linux, the game has no network, so the plugin sends everything through `curl`. It also draws the line on the HUD, because the scripts don't run in every frame there.
+- `listener.cpp`: measures how much of each song you've heard, leaving out the time it's paused.
+- `catalog.cpp`: finds the song on Last.fm. <br>
+  The game writes "TRAVIS SCOTT FT. PLAYBOI CARTI", but Last.fm has it under a single artist. <br>
+  Sometimes the guest is in the title. If there's more than one version, the one with the most listeners wins.
+- `scrobbler.cpp`: sends the scrobbles.
+- `worker.cpp`: keeps the network on its own thread, so it never freezes the game.
+- `world_radio.cpp`: finds the speakers, boomboxes and cars near you.
+- `money_hud.cpp`: finds your money on the screen.
+- `hud_letters.cpp`: draws the letters of the song's name with the game's own font.
+- `src/windows` and `src/linux`: what's different on each system.
+
+Only `game.cpp`, `money_hud.cpp` and `world_radio.cpp` use memory addresses from the game. <br>
+Those are the ones that have to change when the game updates.
+
+On Linux, the game can't access the internet, so the plugin sends everything through `curl`. <br>
+It also draws the song on the screen there, because the scripts don't run every frame.
 
 </details>
 
 ## Thanks
 
 - [VISE](https://github.com/letilav0/VISE), which the mod runs on.
-- [phone-kit](https://github.com/dazacode/phone-kit), vise-trailer and Palmshift, for working out how to draw on the in-game phone.
-- [Roboto](https://github.com/googlefonts/roboto-2), the font of the app, and of the letters the game's own font lacks.
+- [phone-kit](https://github.com/dazacode/phone-kit), vise-trailer and Palmshift, for figuring out how to draw on the in-game phone.
+- [Roboto](https://github.com/googlefonts/roboto-2), the font of the app and of the letters missing from the game's font.
 - [JSON for Modern C++](https://github.com/nlohmann/json) and [doctest](https://github.com/doctest/doctest).
 
 ## Disclaimer
 
-This is an independent project, with no ties to Last.fm, Rockstar Games or Take-Two Interactive, and none of them back or sponsor it. This repo has no game files. Grand Theft Auto is a trademark of Take-Two Interactive, and Last.fm and its logo are trademarks of Last.fm Ltd. The [MIT license](LICENSE) covers the code, not those trademarks. The library for Linux is built with a file of PengVIn's, so as a whole it is under the [GPL, version 3 or later](src/linux/licenses/pengvin.txt).
+This is an independent project, with no ties to Last.fm, Rockstar Games or Take-Two Interactive, and none of them endorse or sponsor it. This repo has no game files. Grand Theft Auto is a trademark of Take-Two Interactive, and Last.fm and its logo are trademarks of Last.fm Ltd.
+
+The [MIT license](LICENSE) covers the code, not the trademarks. The Linux plugin is built with a file from PengVIn, so as a whole it's under the [GPL, version 3 or later](src/linux/licenses/pengvin.txt).
