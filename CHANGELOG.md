@@ -2,6 +2,12 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- The song's name now also shows under your money before you have a bank account.
+
 ## [1.3.0] - 2026-12-22
 
 ### Added

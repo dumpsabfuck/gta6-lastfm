@@ -13,6 +13,7 @@ namespace {
 constexpr uint32_t kBank = 0x2020CA33;
 constexpr uint32_t kWallet = 0xC5A11701;
 constexpr uint32_t kBag = 0x291D1D15;
+constexpr uint32_t kStash = 0xAD831A65;
 constexpr uint32_t kWeapon = 0x95E0BC14;
 constexpr uint32_t kMoneyPlace = 0x4AF20EAA;
 constexpr uint32_t kWalletIcon = 0x9EC5C9B7;
@@ -94,6 +95,19 @@ TEST_CASE("the line goes under the last one that is showing")
     CHECK(screen.look() == shown(100, 132, false));
     screen.flags[450] = 0;
     CHECK(screen.look() == kHidden);
+}
+
+TEST_CASE("before there is a bank, the arrow shows the wallet and the money kept at home")
+{
+    Screen screen;
+    screen.flags[450] = 0;
+    screen.extra.put(0x84, kStash);
+    CHECK(screen.look() == shown(100, 284));
+    screen.flags[451] = 0;
+    CHECK(screen.look() == shown(100, 284, false));
+    screen.flags[451] = kShown;
+    screen.extra.put(0x84, kBag);
+    CHECK(screen.look() == shown(100, 284, false));
 }
 
 TEST_CASE("the bag of a robbery is money, and what else goes there only takes room")

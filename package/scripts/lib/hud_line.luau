@@ -1,4 +1,4 @@
--- The song on the HUD: one more line under the bank and the wallet, looking like them, with the way to the scrobble
+-- The song on the HUD: one more line under the money, looking like it, with the way to the scrobble
 -- around the icon. It shows with the whole of the money, as the arrow brings it, and alone for a while when a new song
 -- starts, as the game shows the bank alone when it changes. The plugin says where the money is.
 

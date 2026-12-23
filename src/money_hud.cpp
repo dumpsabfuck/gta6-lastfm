@@ -19,7 +19,7 @@ constexpr uint8_t kDrawn = 2;              // it, and everything it is inside of
 constexpr uint32_t kGrey = 0x86F0B991; // a colour, by its number
 constexpr uint32_t kHudScreen = 0x99DEB9C4;
 constexpr uint32_t kNumbers[] = {
-    // The lines of money: the bank, the wallet, the bag, and six more that are the same.
+    // The lines of money: the bank, the wallet, the bag, the stash, and five more that are the same.
     0x2020CA33, 0xC5A11701, 0x291D1D15, 0xAD831A65, 0x0A559167, 0xD4571E7F, 0xB2DA4CAD, 0xAB46E31E, 0x9E9D9182,
     // The two things that go above them with a weapon in hand.
     0x95E0BC14, 0x7FA789B1,
@@ -70,7 +70,7 @@ MoneyHud::View MoneyHud::read_view()
     find_parts(list);
 
     View view;
-    bool is_bank_shown = false;
+    bool is_saved_shown = false;
     bool is_wallet_shown = false;
     for (int part = 0; part < kParts; ++part) {
         const auto [address, index] = parts_[part];
@@ -101,11 +101,11 @@ MoneyHud::View MoneyHud::read_view()
         if (part < kLines) {
             view.opacity = std::max(view.opacity, std::min<int>(read<uint8_t>(address + 0x157), 100));
             view.right = right;
-            is_bank_shown = is_bank_shown || part == kBank;
+            is_saved_shown = is_saved_shown || part == kBank || part == kStash;
             is_wallet_shown = is_wallet_shown || part == kWallet;
         }
     }
-    view.is_full = is_bank_shown && is_wallet_shown;
+    view.is_full = is_saved_shown && is_wallet_shown;
     return view.opacity > 0 ? view : View{.home_right = view.home_right, .home_top = view.home_top};
 }
 
