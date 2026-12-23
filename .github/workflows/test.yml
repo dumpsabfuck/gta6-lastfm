@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
@@ -21,3 +21,18 @@ jobs:
 
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
+
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build
+        env:
+          CXX: g++-14
+        run: |
+          cmake -S . -B build
+          cmake --build build -j4
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
