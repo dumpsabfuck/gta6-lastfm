@@ -1,12 +1,12 @@
 -- The notice on the side of the screen when a song is scrobbled.
 
+local IconNames = require("@/icon_names")
 local Language = require("@/language")
 local Settings = require("@/settings")
 
 local WAIT = 2 -- seconds without another scrobble: many may go at once when the connection is back, and get one notice
 local DURATION = 6 -- seconds
 local LONGEST = 200 -- bytes. The game takes 255, icon included
-local ICON = "BLIP_LASTFM"
 
 local told: number? = nil -- how many scrobbles it has heard of
 local pending = 0
@@ -21,11 +21,12 @@ local Notice = {}
 local function load_icon(): string?
     local map = (vise.gameui :: any).map
     local sprite, problem = map.sprite_add("lastfm", { image = icon_path, frame = "none" })
-    if type(sprite) ~= "number" or not map.sprite_swap(ICON, sprite) then
+    local name = IconNames[sprite]
+    if not name then
         vise.log("[lastfm] no icon in the notices: " .. tostring(problem))
         return nil
     end
-    return " ~" .. ICON .. "~"
+    return " ~" .. name .. "~"
 end
 
 local function shorten(text: string): string
