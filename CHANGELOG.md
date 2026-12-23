@@ -4,6 +4,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Linux support, as a mod for PengVIn. It needs the VISE from pengvin-community-mods.
+
 ### Fixed
 
 - In stores, the name of the song on the HUD turns grey too, not only its icon.

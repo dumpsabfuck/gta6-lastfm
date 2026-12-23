@@ -43,9 +43,19 @@ When a song starts, it shows up for a few seconds where the bank goes, and with 
 
 To update, extract the new ZIP over the old one. Your account and settings stay.
 
+### Linux
+
+1. Install PengVIn 0.3.1 or newer, and `curl`, `xdg-utils` and `g++` from your distro
+2. In the PengVIn launcher, open `Mods`, choose your mods folder and install VISE in `Browse`. It has to be this one, from [pengvin-community-mods](https://git.gtahub.st/pengvin-community/pengvin-community-mods)
+3. Download [gta6-lastfm-linux.zip](https://github.com/dumpsabfuck/gta6-lastfm/releases/latest/download/gta6-lastfm-linux.zip) and extract it into the same folder
+4. Back in `Mods`, turn on Last.fm, and VISE if it's off
+5. Go on from step 4 above :)
+
 ## Uninstall
 
 Delete the `packages/lastfm` folder. To delete your account and settings too, delete `lastfm` and `lastfm.json` in `scripts/.data`.
+
+On Linux, delete the `lastfm` folder in your mods folder. To delete your account and settings too, delete `.pengvin/data/lastfm` and `.pengvin/data/vise/scripts/.data/lastfm.json` there.
 
 ## FAQ
 
@@ -85,7 +95,11 @@ The songs wait on your PC and go when it's back, even if you close the game. Las
         <strong>Where is my account stored?</strong>
     </summary>
 
-In `scripts/.data/lastfm`. The mod never sees your password, only a key that Last.fm gives it, and that key is encrypted for your Windows user. You can also take the access back [on Last.fm](https://www.last.fm/settings/applications).
+In `scripts/.data/lastfm`. The mod never sees your password, only a key that Last.fm gives it, and that key is encrypted for your Windows user.
+
+On Linux, it's in `.pengvin/data/lastfm/account`, in your mods folder, and the key is **not encrypted**: only your user can open the file, but any program you run can read it.
+
+You can also take the access back [on Last.fm](https://www.last.fm/settings/applications).
 
 </details>
 
@@ -116,6 +130,17 @@ ctest --test-dir build -C Release
 cmake --install build --config Release --prefix "{GAME_FOLDER_PATH}"
 ```
 
+On Linux, you'll need GCC 14, CMake 3.25 and the same key:
+
+```sh
+export LASTFM_API_KEY="your key"
+export LASTFM_API_SECRET="your secret"
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build
+cmake --install build --prefix "{MODS_FOLDER_PATH}"
+```
+
 </details>
 
 <details>
@@ -123,7 +148,7 @@ cmake --install build --config Release --prefix "{GAME_FOLDER_PATH}"
         <strong>What's going on under the hood?</strong>
     </summary>
 
-The scripts in `package/scripts` draw everything you see. Once a second, they ask the game what is playing and send it to `lastfm.asi`, the plugin made from the code in `src`:
+The scripts in `package/scripts` draw what you see. Once a second, they ask the game what is playing and send it to the plugin made from the code in `src`:
 
 - `listener.cpp` turns those samples into plays, following the song's own clock, so a paused song doesn't count.
 - `catalog.cpp` finds each song on Last.fm. The game writes "TRAVIS SCOTT FT. PLAYBOI CARTI", and Last.fm has the song under a single artist, with the guest in the title or not. The version with the most listeners wins.
@@ -131,6 +156,7 @@ The scripts in `package/scripts` draw everything you see. Once a second, they as
 - `world_radio.cpp` finds the speakers, boomboxes and cars playing around your character.
 - `money_hud.cpp` finds the money on the HUD, and `hud_letters.cpp` draws the letters of the line under it from the font in your own game.
 - Only `game.cpp`, `money_hud.cpp` and `world_radio.cpp` have addresses from the game. In a version they don't know, the plugin doesn't load and the mod stays quiet.
+- `src/windows` and `src/linux` have what each system does its own way. On Linux, the game has no network, so the plugin sends everything through `curl`. It also draws the line on the HUD, because the scripts don't run in every frame there.
 
 </details>
 
@@ -143,4 +169,4 @@ The scripts in `package/scripts` draw everything you see. Once a second, they as
 
 ## Disclaimer
 
-This is an independent project, with no ties to Last.fm, Rockstar Games or Take-Two Interactive, and none of them back or sponsor it. This repo has no game files. Grand Theft Auto is a trademark of Take-Two Interactive, and Last.fm and its logo are trademarks of Last.fm Ltd. The [MIT license](LICENSE) covers the code, not those trademarks.
+This is an independent project, with no ties to Last.fm, Rockstar Games or Take-Two Interactive, and none of them back or sponsor it. This repo has no game files. Grand Theft Auto is a trademark of Take-Two Interactive, and Last.fm and its logo are trademarks of Last.fm Ltd. The [MIT license](LICENSE) covers the code, not those trademarks. The library for Linux is built with a file of PengVIn's, so as a whole it is under the [GPL, version 3 or later](src/linux/licenses/pengvin.txt).
