@@ -9,11 +9,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A switch in the app for the song's name on the HUD when it starts. With it off, it still shows when you press down on the D-pad.
 - An alert in the app when there's a new version. Pick it to open the download page in your PC's browser. The mod asks GitHub when the game starts.
 
+### Fixed
+
+- The app, the alerts and the song's name on the HUD now work in the Tequila and larp-more-better engines.
+
 ### Changed
 
 - New layout in the app, with separate groups for what goes to Last.fm and for the on-screen alerts.
 - Without an account, the app hides the switches, which have nothing to do until you connect.
 - Clearer names for the switches: `Scrobble alerts` is now `When it goes to Last.fm`.
+- On Windows, the mod now needs VISE 1.0.0 or newer.
 
 ### Removed
 
