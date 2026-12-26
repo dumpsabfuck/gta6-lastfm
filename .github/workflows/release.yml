@@ -28,7 +28,7 @@ jobs:
       - name: Zip
         run: |
           cmake --install build --config Release --prefix out
-          Compress-Archive out/packages gta6-lastfm.zip
+          Compress-Archive out/packages, out/plugins gta6-lastfm.zip
 
       - uses: actions/upload-artifact@v4
         with:

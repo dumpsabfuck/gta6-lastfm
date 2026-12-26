@@ -2,6 +2,16 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- The app, the alerts and the song's name on the HUD now work in the Tequila and larp-more-better engines.
+
+### Changed
+
+- On Windows, the mod now needs VISE 1.0.0 or newer.
+
 ## [1.3.1] - 2026-12-25
 
 ### Fixed

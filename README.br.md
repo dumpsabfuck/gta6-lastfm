@@ -6,7 +6,7 @@
 
 [![license](https://img.shields.io/badge/license-MIT-BA0000?labelColor=222224)](LICENSE)
 ![gta vi](https://img.shields.io/badge/GTA%20VI-1.0.2.1-BA0000?labelColor=222224)
-[![vise](https://img.shields.io/badge/VISE-0.9.5%2B-BA0000?labelColor=222224)](https://github.com/letilav0/VISE)
+[![vise](https://img.shields.io/badge/VISE-1.0.0%2B-BA0000?labelColor=222224)](https://github.com/letilav0/VISE)
 [![downloads](https://img.shields.io/github/downloads/dumpsabfuck/gta6-lastfm/total?color=BA0000&labelColor=222224)](https://github.com/dumpsabfuck/gta6-lastfm/releases) <br>
 ![documentation](https://img.shields.io/badge/Documentation-222224)
 [![english](https://img.shields.io/badge/-English-F0F0F0)](README.md)
@@ -26,7 +26,7 @@ A música aparece na tela quando começa, e o menu do rádio mostra quantos scro
 
 ### Windows
 
-1. Instale o [VISE](https://github.com/letilav0/VISE#install-30-seconds) 0.9.5 ou mais novo
+1. Instale o [VISE](https://github.com/letilav0/VISE#install-30-seconds) 1.0.0 ou mais novo
 2. Baixe o [gta6-lastfm.zip](https://github.com/dumpsabfuck/gta6-lastfm/releases/latest/download/gta6-lastfm.zip)
 3. Extraia na pasta do jogo, onde está o `vise.ini`. Deve ficar mais ou menos assim:
 
@@ -36,6 +36,7 @@ A música aparece na tela quando começa, e o menu do rádio mostra quantos scro
    ├── 📂 packages
    │   └── 📂 lastfm
    ├── 📂 plugins
+   │   └── lastfm-lock.asi
    └── 📂 scripts
    ```
 
@@ -61,7 +62,7 @@ Extraia o ZIP novo por cima do antigo. Você não perde o login nem as opções.
 
 ## Desinstalação
 
-No Windows, apague a pasta `packages/lastfm`. Pra apagar também o login e as opções:
+No Windows, apague a pasta `packages/lastfm` e o `plugins/lastfm-lock.asi`. Pra apagar também o login e as opções:
 
 - `scripts/.data/lastfm`
 - `scripts/.data/lastfm.json`

@@ -129,8 +129,11 @@ if(WIN32)
     target_sources(lastfm PRIVATE src/windows/picture.cpp src/windows/platform.cpp)
     target_link_libraries(lastfm PRIVATE shell32)
     set_target_properties(lastfm PROPERTIES PREFIX "" SUFFIX ".asi")
+    add_library(lastfm-lock MODULE src/windows/lock.cpp)
+    set_target_properties(lastfm-lock PROPERTIES PREFIX "" SUFFIX ".asi")
     install(DIRECTORY package/ DESTINATION packages/lastfm)
     install(TARGETS lastfm LIBRARY DESTINATION packages/lastfm/plugins)
+    install(TARGETS lastfm-lock LIBRARY DESTINATION plugins)
 else()
     target_sources(lastfm PRIVATE src/linux/entry.cpp src/linux/platform.cpp)
     # VISE and other mods have functions of the same names, and each has to use its own.
@@ -163,7 +166,9 @@ add_executable(core_tests
 target_link_libraries(core_tests PRIVATE core doctest::doctest_with_main)
 target_compile_definitions(core_tests PRIVATE LASTFM_HUD_PICTURE="${CMAKE_SOURCE_DIR}/package/assets/hud.png")
 add_test(NAME core COMMAND core_tests)
-if(NOT WIN32)
+if(WIN32)
+    target_sources(core_tests PRIVATE tests/lock_text_test.cpp)
+else()
     target_sources(core_tests PRIVATE
         tests/linux/entry_test.cpp
         tests/linux/fake_pengvin.cpp
