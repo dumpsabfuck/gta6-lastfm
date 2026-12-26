@@ -2,8 +2,7 @@
 //
 //   lastfm.sample       script -> plugin   {elapsed, title, artist, position, length, is_modded}
 //   lastfm.refresh      script -> plugin   the script has just started and knows nothing
-//   lastfm.sign_in      script -> plugin
-//   lastfm.sign_out     script -> plugin
+//   lastfm.press        script -> plugin   {button}: "sign_in", "sign_out" or "download", for the page with the latest version
 //   lastfm.artist_line  script -> plugin   {artist, title, shown}, or {} for none
 //   lastfm.look_around  script -> plugin   {x, y, z}: where to look for radios of the world
 //   lastfm.world_radios plugin -> script   {handles}, the answer, in hex
@@ -64,8 +63,7 @@ vise_status_t start(const vise::Host& host)
     constexpr std::pair<std::string_view, vise_event_fn> kEvents[] = {
         {"lastfm.sample", on_event<&Mod::on_sample>},
         {"lastfm.refresh", on_event<&Mod::on_refresh>},
-        {"lastfm.sign_in", on_event<&Mod::on_sign_in>},
-        {"lastfm.sign_out", on_event<&Mod::on_sign_out>},
+        {"lastfm.press", on_event<&Mod::on_press>},
         {"lastfm.artist_line", on_event<&Mod::on_artist_line>},
         {"lastfm.look_around", on_event<&Mod::on_look_around>},
         {"lastfm.draw_letters", on_event<&Mod::on_draw_letters>},

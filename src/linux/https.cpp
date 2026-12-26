@@ -25,17 +25,27 @@ constexpr const char* kCurl[] = {
 };
 constexpr std::chrono::seconds kPatience(35); // for a curl that doesn't keep to its own
 
+// `request` is in the format of curl's settings.
+std::optional<std::string> run_curl(const std::string& request)
+{
+    const auto curl = start_program(kCurl, request);
+    const auto answer = curl ? read_output(*curl, kLongestAnswer, kPatience) : std::nullopt;
+    return answer && !answer->empty() ? answer : std::nullopt; // curl says nothing when it can't connect
+}
+
 } // namespace
 
 // The form has the player's key, so it goes in curl's input. It is already escaped, and can't close the quotes.
 std::optional<std::string> send_https(Verb verb, const std::string& form)
 {
-    const std::string request = verb == Verb::post
+    return run_curl(verb == Verb::post
         ? "url = \"" + kUrl + "\"\ndata-raw = \"" + form + "\"\n"
-        : "url = \"" + kUrl + "?" + form + "\"\n";
-    const auto curl = start_program(kCurl, request);
-    const auto answer = curl ? read_output(*curl, kLongestAnswer, kPatience) : std::nullopt;
-    return answer && !answer->empty() ? answer : std::nullopt; // curl says nothing when it can't connect
+        : "url = \"" + kUrl + "?" + form + "\"\n");
+}
+
+std::optional<std::string> get_https(const std::string& host, const std::string& path)
+{
+    return run_curl("url = \"https://" + host + path + "\"\n");
 }
 
 } // namespace lastfm

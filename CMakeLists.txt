@@ -81,6 +81,7 @@ add_library(core STATIC
     src/png.cpp
     src/scrobbler.cpp
     src/song_names.cpp
+    src/update.cpp
     src/worker.cpp
 )
 target_include_directories(core PUBLIC src)
@@ -162,6 +163,8 @@ add_executable(core_tests
     tests/png_test.cpp
     tests/scrobbler_test.cpp
     tests/song_names_test.cpp
+    tests/update_test.cpp
+    tests/worker_test.cpp
 )
 target_link_libraries(core_tests PRIVATE core doctest::doctest_with_main)
 target_compile_definitions(core_tests PRIVATE LASTFM_HUD_PICTURE="${CMAKE_SOURCE_DIR}/package/assets/hud.png")

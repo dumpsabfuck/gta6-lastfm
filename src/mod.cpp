@@ -5,6 +5,7 @@
 #include "line.hpp"
 #include "picture.hpp"
 #include "platform.hpp"
+#include "update.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -35,7 +36,8 @@ const char* name_of(AccountState state)
 Mod::Mod(const vise::Host& vise_host, const Folders& folders)
     : host(vise_host), icon_path_(folders.icon),
       worker_(LastfmApi(LASTFM_API_KEY, LASTFM_API_SECRET, send_https), folders.data, open_browser,
-          [this](const std::string& text) { host.log(VISE_LOG_INFO, "lastfm: " + text); }),
+          [this](const std::string& text) { host.log(VISE_LOG_INFO, "lastfm: " + text); },
+          [] { return check_for_update(LASTFM_VERSION); }),
       world_radio_(game::image_base()), money_hud_(game::image_base())
 {
 }
@@ -59,6 +61,18 @@ void Mod::on_sample(const json& message)
     worker_.add(listener_.update(elapsed, std::time(nullptr), sample));
     update_playing(elapsed);
     tell_script();
+}
+
+void Mod::on_press(const json& message)
+{
+    const std::string button = message.at("button");
+    if (button == "sign_in") {
+        worker_.sign_in();
+    } else if (button == "sign_out") {
+        worker_.sign_out();
+    } else {
+        worker_.open_download_page();
+    }
 }
 
 void Mod::on_artist_line(const json& message)
@@ -150,6 +164,7 @@ void Mod::tell_script()
         {"user", status.user},
         {"sent", status.sent},
         {"icon_path", icon_path_},
+        {"has_update", status.has_update},
     };
     if (status.last_sent) {
         state["last_sent"] = {{"artist", status.last_sent->artist}, {"title", status.last_sent->title}};

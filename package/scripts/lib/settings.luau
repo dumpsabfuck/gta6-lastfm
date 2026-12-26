@@ -1,12 +1,13 @@
 -- The player's choices, which VISE keeps on disk.
 
-export type Name = "car_radio" | "headphones" | "world_radios" | "include_mods" | "notify"
+export type Name = "car_radio" | "headphones" | "world_radios" | "include_mods" | "announce_songs" | "notify"
 
 local DEFAULTS: { [string]: boolean } = {
     car_radio = true,
     headphones = true,
     world_radios = true,
     include_mods = false,
+    announce_songs = true,
     notify = true,
 }
 
@@ -25,10 +26,6 @@ end
 
 function Settings.toggle(name: Name)
     vise.storage.set(name, not Settings.get(name))
-end
-
-function Settings.hears_nothing(): boolean
-    return not (Settings.get("car_radio") or Settings.get("headphones") or Settings.get("world_radios"))
 end
 
 return Settings

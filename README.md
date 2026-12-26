@@ -58,7 +58,10 @@ Songs show up on screen when they start, and the radio menu shows your scrobbles
 
 ### Updating
 
-Extract the new ZIP over the old one. You won't lose your login or settings.
+When the game starts, the mod asks GitHub if there's a new version. If there is, the app shows it: <br>
+pick `New update available` and the download page opens in your PC's browser.
+
+Then close the game and extract the new ZIP over the old one. You won't lose your login or settings.
 
 ## Uninstall
 
@@ -99,6 +102,18 @@ To see it again, press down on the D-pad: it shows up under your money.
 The ring around the icon fills up as you listen, and it's full when it's time to scrobble.
 
 On the radio menu, your scrobble count for the song is under the artist's name.
+
+</details>
+
+<details>
+    <summary>
+        <strong>Can I turn off the alerts?</strong>
+    </summary>
+
+Yes, in the app, under `On-screen alerts`:
+
+- `When a song starts`: the song's name in the corner. With it off, you still see it when you press down on the D-pad.
+- `When it goes to Last.fm`: the alert for each scrobble.
 
 </details>
 
@@ -151,7 +166,7 @@ On Windows, the key is in `scripts/.data/lastfm`, encrypted with your Windows ac
 On Linux, it's in `.pengvin/data/lastfm/account`, in your mods folder, and it's **not encrypted**. <br>
 Only your user can open the file, but any program you run can read it.
 
-To sign out, pick `Account` in the app and press again to confirm. <br>
+To sign out, pick `Sign out` in the app and press again to confirm. <br>
 To cut off the mod's access, remove it [in your Last.fm settings](https://www.last.fm/settings/applications).
 
 </details>
@@ -219,6 +234,7 @@ Every second, they tell the plugin what's playing. The plugin's code is in `src`
   Sometimes the guest is in the title. If there's more than one version, the one with the most listeners wins.
 - `scrobbler.cpp`: sends the scrobbles.
 - `worker.cpp`: keeps the network on its own thread, so it never freezes the game.
+- `update.cpp`: asks GitHub if there's a new version of the mod.
 - `world_radio.cpp`: finds the speakers, boomboxes and cars near you.
 - `money_hud.cpp`: finds your money on the screen.
 - `font_library.cpp`: asks the game for the file with its fonts.

@@ -46,6 +46,17 @@ TEST_CASE("asking again opens the same page")
     CHECK(test.web.sent("auth.getToken").size() == 1);
 }
 
+TEST_CASE("asking again just after signing in keeps the account")
+{
+    SignIn test;
+    test.account.sign_in(0);
+    test.account.step(5);
+    test.opened.clear();
+    test.account.sign_in(6);
+    CHECK(test.account.state() == AccountState::signed_in);
+    CHECK(test.opened.empty());
+}
+
 TEST_CASE("signing in gives up after ten minutes")
 {
     SignIn test;
