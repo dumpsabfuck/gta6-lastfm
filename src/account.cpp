@@ -22,6 +22,9 @@ Account::Account(const LastfmApi& api, std::filesystem::path session_file, OpenB
 
 void Account::sign_in(double clock)
 {
+    if (session_) { // it came while the player was asking again
+        return;
+    }
     if (state_ == AccountState::waiting_for_approval) { // the player closed the page, or didn't see it
         open_browser_(api_.authorization_url(token_));
         return;

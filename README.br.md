@@ -57,7 +57,10 @@ A música aparece na tela quando começa, e o menu do rádio mostra quantos scro
 
 ### Atualização
 
-Extraia o ZIP novo por cima do antigo. Você não perde o login nem as opções.
+Quando o jogo abre, o mod pergunta ao GitHub se saiu uma versão nova. Se saiu, o app avisa: <br>
+escolha `Nova atualização disponível` e a página de download abre no navegador do PC.
+
+Depois, feche o jogo e extraia o ZIP novo por cima do antigo. Você não perde o login nem as opções.
 
 ## Desinstalação
 
@@ -103,10 +106,22 @@ No menu do rádio, os seus scrobbles da música ficam embaixo do nome do artista
 
 <details>
     <summary>
+        <strong>Dá pra desligar os avisos?</strong>
+    </summary>
+
+Dá, no app, em `Avisos na tela do jogo`:
+
+- `Quando a música começa`: o nome da música no canto da tela. Desligado, ele ainda aparece quando você aperta pra baixo no direcional.
+- `Quando vai pro Last.fm`: o aviso de cada scrobble.
+
+</details>
+
+<details>
+    <summary>
         <strong>Funciona com rádios de mods?</strong>
     </summary>
 
-Funciona, é só ligar `Incluir rádios de mods` no app.
+Funciona, é só ligar `Incluir estações de mods` no app.
 
 Se o mod toca o seu Spotify e o Spotify já scrobbla sozinho, deixe desligado. <br>
 Senão, cada música scrobbla duas vezes.
@@ -150,7 +165,7 @@ No Windows, a chave fica em `scripts/.data/lastfm`, criptografada com o seu usu�
 No Linux, ela fica em `.pengvin/data/lastfm/account`, na sua pasta de mods, e **não é criptografada**. <br>
 Só o seu usuário abre o arquivo, mas qualquer programa que você rodar consegue ler.
 
-Pra sair da conta, escolha `Conta` no app e aperte de novo pra confirmar. <br>
+Pra sair da conta, escolha `Sair da conta` no app e aperte de novo pra confirmar. <br>
 Pra cortar o acesso do mod, remova ele [nas configurações do Last.fm](https://www.last.fm/settings/applications).
 
 </details>
@@ -218,6 +233,7 @@ A cada segundo, eles avisam o plugin do que está tocando. O código do plugin f
   Às vezes, o convidado vai no título. Se tiver mais de uma versão, vale a que tem mais ouvintes.
 - `scrobbler.cpp`: envia os scrobbles.
 - `worker.cpp`: deixa a internet numa thread separada, pra ela nunca travar o jogo.
+- `update.cpp`: pergunta ao GitHub se saiu uma versão nova do mod.
 - `world_radio.cpp`: acha as caixas de som, os rádios portáteis e os carros perto de você.
 - `money_hud.cpp`: acha o dinheiro na tela.
 - `font_library.cpp`: pede ao jogo o arquivo com as fontes dele.

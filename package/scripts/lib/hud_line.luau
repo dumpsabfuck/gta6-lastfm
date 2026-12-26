@@ -1,12 +1,14 @@
 -- The song on the HUD: one more line under the money, looking like it, with the way to the scrobble
 -- around the icon. It shows under whatever money is there when the player presses the arrow that brings it, and alone for
--- a while when a new song starts, as the game shows the bank alone when it changes. The plugin says where the money is.
+-- a while when a new song starts, as the game shows the bank alone when it changes, unless the player turned that off.
+-- The plugin says where the money is.
 
 local Draw = require("ui_kit_draw")
 local Game = require("ui_kit_game")
 
 local GameState = require("@/game")
 local Art = require("@/hud_art")
+local Settings = require("@/settings")
 local Text = require("@/text")
 
 -- A letter is { x, y, width, height, left, top, advance }.
@@ -259,7 +261,7 @@ local function place(): (number?, number, number)
     if goes_with_money then
         song_opacity = math.min(song_opacity, money.opacity / 100)
     end
-    if song_opacity > 0 and is_hidden() then
+    if song_opacity > 0 and (not Settings.get("announce_songs") or is_hidden()) then
         song_opacity = 0
     end
 

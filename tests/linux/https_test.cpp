@@ -52,6 +52,13 @@ TEST_CASE("what is secret goes to curl's input, and never to the command")
     CHECK(curl.input() == "url = \"https://ws.audioscrobbler.com/2.0/?" + kForm + "\"\n");
 }
 
+TEST_CASE("another server only gets the address")
+{
+    const FakeCurl curl("printf '{}'");
+    CHECK(get_https("example.com", "/a/b") == "{}");
+    CHECK(curl.input() == "url = \"https://example.com/a/b\"\n");
+}
+
 TEST_CASE("without a network in PengVIn, curl gets one try with its own")
 {
     const FakeCurl curl("printf yes");

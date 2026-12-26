@@ -3,6 +3,7 @@ local T = require("vise_test")
 local Draw = require("ui_kit_draw")
 local GameState = require("game")
 local HudLine = require("hud_line")
+local Settings = require("settings")
 
 local PIECES_OF_ICON = 3 -- the disc, the progress and the logo
 
@@ -315,6 +316,19 @@ T.test("a line alone doesn't show in the pause menu", function()
     T.equal(#step("Paused", 50), 0)
     T.fake("MISC::_GET_PAUSE_STATE_FLAGS", "i32", 0)
     T.equal(#step("Paused", 50) > 0, true)
+end)
+
+T.test("with the alert off, a song only shows when the player asks for it", function()
+    forget_press("Before")
+    Settings.toggle("announce_songs")
+    T.equal(#step("Quiet", 50, nil, 0.3), 0) -- alone
+    show_money(100)
+    T.equal(#step("Quiet", 50, nil, 0.3), 0) -- under money that shows by itself
+    reveal("Quiet")
+    T.equal(#drawn > 0, true)
+    forget_press("Quiet")
+    Settings.toggle("announce_songs")
+    T.equal(#step("Loud", 50, nil, 0.3) > 0, true)
 end)
 
 T.test("each letter is drawn twice, and the spaces aren't", function()
