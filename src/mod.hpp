@@ -27,8 +27,7 @@ public:
     // The events, by their names in plugin.cpp.
     void on_sample(const nlohmann::json& message);
     void on_refresh(const nlohmann::json&);
-    void on_sign_in(const nlohmann::json&) { worker_.sign_in(); }
-    void on_sign_out(const nlohmann::json&) { worker_.sign_out(); }
+    void on_press(const nlohmann::json& message);
     void on_artist_line(const nlohmann::json& message);
     void on_look_around(const nlohmann::json& message);
     void on_draw_letters(const nlohmann::json&);

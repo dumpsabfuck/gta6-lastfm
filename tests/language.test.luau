@@ -13,6 +13,11 @@ local function check_texts(language: any, texts: any, english: any)
             T.fail(language.tags[1] .. " has no " .. key)
         end
     end
+    for key in texts do
+        if not english[key] then
+            T.fail(language.tags[1] .. " has " .. key .. ", and English doesn't")
+        end
+    end
 end
 
 T.test("every language has every text", function()

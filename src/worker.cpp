@@ -1,5 +1,7 @@
 #include "worker.hpp"
 
+#include "update.hpp"
+
 #include <chrono>
 #include <exception>
 #include <thread>
@@ -20,10 +22,19 @@ double steady_seconds()
 
 } // namespace
 
-Worker::Worker(LastfmApi api, const std::filesystem::path& data_folder, Account::OpenBrowser open_browser, Log log)
+Worker::Worker(LastfmApi api, const std::filesystem::path& data_folder, Account::OpenBrowser open_browser, Log log,
+    CheckForUpdate check_for_update)
     : api_(std::move(api)), store_(data_folder / "plays.json"),
-      account_(api_, data_folder / "session.dat", std::move(open_browser)), log_(std::move(log))
+      open_browser_(std::move(open_browser)), account_(api_, data_folder / "session.dat", open_browser_),
+      log_(std::move(log))
 {
+    // On its own, because GitHub may take a minute to not answer, and Last.fm doesn't have to wait for it.
+    std::thread([has_update = has_update_, check = std::move(check_for_update)] {
+        try {
+            *has_update = check();
+        } catch (const std::exception&) { // the same as no update
+        }
+    }).detach();
     std::thread([this] { run(); }).detach();
 }
 
@@ -52,10 +63,17 @@ void Worker::sign_out()
     request_ = Request::sign_out;
 }
 
+void Worker::open_download_page()
+{
+    std::thread(open_browser_, std::string(kDownloadPage)).detach();
+}
+
 Status Worker::status() const
 {
     const std::lock_guard lock(mutex_);
-    return status_;
+    Status status = status_;
+    status.has_update = *has_update_;
+    return status;
 }
 
 void Worker::stop()

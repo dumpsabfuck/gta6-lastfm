@@ -4,8 +4,11 @@
 #include "play_store.hpp"
 #include "scrobbler.hpp"
 
+#include <atomic>
 #include <filesystem>
+#include <functional>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -20,17 +23,22 @@ struct Status {
     std::map<Song, Track> tracks; // every song Last.fm was asked about
     int sent = 0;                 // since the game opened
     std::optional<Track> last_sent;
+    bool has_update = false; // there is a newer version of the mod
 };
 
 // Runs everything that touches the disk or the network on a thread of its own, away from the game's.
 class Worker {
 public:
-    Worker(LastfmApi api, const std::filesystem::path& data_folder, Account::OpenBrowser open_browser, Log log);
+    using CheckForUpdate = std::function<bool()>;
+
+    Worker(LastfmApi api, const std::filesystem::path& data_folder, Account::OpenBrowser open_browser, Log log,
+        CheckForUpdate check_for_update);
 
     void add(const std::vector<Play>& plays);
     void set_playing(const std::optional<Play>& play);
     void sign_in();
     void sign_out();
+    void open_download_page(); // right away, because the player may close the game to update
     Status status() const;
 
     // Saves what is left. A request that is still going is not waited for.
@@ -45,9 +53,12 @@ private:
 
     LastfmApi api_;
     PlayStore store_;
+    Account::OpenBrowser open_browser_;
     Account account_;
     std::optional<Scrobbler> scrobbler_;
     Log log_;
+    // Shared with the thread that looks for the update, which goes on if the worker can't start.
+    const std::shared_ptr<std::atomic<bool>> has_update_ = std::make_shared<std::atomic<bool>>(false);
 
     mutable std::mutex mutex_; // for what is below
     std::optional<Play> playing_;

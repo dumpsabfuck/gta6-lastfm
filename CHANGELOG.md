@@ -2,6 +2,23 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- A switch in the app for the song's name on the HUD when it starts. With it off, it still shows when you press down on the D-pad.
+- An alert in the app when there's a new version. Pick it to open the download page in your PC's browser. The mod asks GitHub when the game starts.
+
+### Changed
+
+- New layout in the app, with separate groups for what goes to Last.fm and for the on-screen alerts.
+- Without an account, the app hides the switches, which have nothing to do until you connect.
+- Clearer names for the switches: `Scrobble alerts` is now `When it goes to Last.fm`.
+
+### Removed
+
+- The scrobble count for the session, in the app.
+
 ## [1.3.1] - 2026-12-25
 
 ### Fixed

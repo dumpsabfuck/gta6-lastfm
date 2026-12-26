@@ -31,10 +31,10 @@ local function hold_phone(is_held: boolean)
     vise.gameui.phone.overlay_set(tile, is_held)
 end
 
-local function open()
+local function open(state: any)
     is_open = true
     hold_phone(true)
-    Page.reset()
+    Page.reset(state)
     Buttons.reset()
 end
 
@@ -44,14 +44,14 @@ local function close()
     since_closed = 0
 end
 
-local function handle_buttons(elapsed: number, state: any)
+local function handle_buttons(elapsed: number)
     local pressed = Buttons.update(elapsed)
     if pressed.up then
         Page.move(-1)
     elseif pressed.down then
         Page.move(1)
     elseif pressed.accept then
-        Page.press(state)
+        Page.press()
     elseif pressed.back then
         close()
     end
@@ -63,13 +63,14 @@ local function step_open(elapsed: number, state: any)
         return
     end
 
-    handle_buttons(elapsed, state)
+    Page.update(elapsed, state)
+    handle_buttons(elapsed)
     if not is_open then
         return
     end
 
     local problem = Screen.draw(elapsed, function()
-        Page.draw(elapsed, state)
+        Page.draw(state)
     end)
     if problem then
         vise.log("[lastfm] app closed: " .. problem)
@@ -95,7 +96,7 @@ function App.step(elapsed: number, state: any)
 
     local presses = vise.gameui.phone.app_poll(tile)
     if type(presses) == "number" and presses > 0 and not is_open and Screen.is_free() then
-        open()
+        open(state)
     end
 
     if is_open then
