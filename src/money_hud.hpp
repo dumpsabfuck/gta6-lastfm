@@ -14,7 +14,6 @@ public:
         float right = 0;
         float top = 0;
         bool is_choosing = false; // in a store: an icon is grey, the one that would not pay
-        bool is_full = false;     // all of it, as the arrow shows it, and not only what changed
         float home_right = 0;     // where the first line of money goes, even with none there
         float home_top = 0;
         bool operator==(const View&) const = default;
@@ -27,9 +26,6 @@ public:
     View look() noexcept;
 
 private:
-    static constexpr int kBank = 0;
-    static constexpr int kWallet = 1;
-    static constexpr int kStash = 3; // the money kept at home, which the arrow shows before there is a bank
     static constexpr int kLines = 9;
     static constexpr int kPlace = kLines + 2;
     static constexpr int kIcons = kPlace + 1;

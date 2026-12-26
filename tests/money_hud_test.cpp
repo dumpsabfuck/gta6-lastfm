@@ -77,10 +77,10 @@ struct Screen {
 };
 
 // The money with its top at `top`, and the bank in its place.
-MoneyHud::View shown(int opacity, float top, bool is_full = true, bool is_choosing = false)
+MoneyHud::View shown(int opacity, float top, bool is_choosing = false)
 {
-    return {.opacity = opacity, .right = 3776, .top = top, .is_choosing = is_choosing, .is_full = is_full,
-        .home_right = 3776, .home_top = 56};
+    return {.opacity = opacity, .right = 3776, .top = top, .is_choosing = is_choosing, .home_right = 3776,
+        .home_top = 56};
 }
 
 const MoneyHud::View kHidden{.home_right = 3776, .home_top = 56};
@@ -92,22 +92,17 @@ TEST_CASE("the line goes under the last one that is showing")
     Screen screen;
     CHECK(screen.look() == shown(100, 208));
     screen.flags[451] = 0;
-    CHECK(screen.look() == shown(100, 132, false));
+    CHECK(screen.look() == shown(100, 132));
     screen.flags[450] = 0;
     CHECK(screen.look() == kHidden);
 }
 
-TEST_CASE("before there is a bank, the arrow shows the wallet and the money kept at home")
+TEST_CASE("before there is a bank, the money kept at home comes after the wallet")
 {
     Screen screen;
     screen.flags[450] = 0;
     screen.extra.put(0x84, kStash);
     CHECK(screen.look() == shown(100, 284));
-    screen.flags[451] = 0;
-    CHECK(screen.look() == shown(100, 284, false));
-    screen.flags[451] = kShown;
-    screen.extra.put(0x84, kBag);
-    CHECK(screen.look() == shown(100, 284, false));
 }
 
 TEST_CASE("the bag of a robbery is money, and what else goes there only takes room")
@@ -126,7 +121,7 @@ TEST_CASE("a grey icon means the game is asking which money to use")
     screen.extra.put(0x84, kWalletIcon);
     CHECK(screen.look() == shown(100, 208));
     screen.extra.put(0x13C, 0x86F0B991u);
-    CHECK(screen.look() == shown(100, 208, true, true));
+    CHECK(screen.look() == shown(100, 208, true));
     screen.flags[452] = 0;
     CHECK(screen.look() == shown(100, 208));
 }

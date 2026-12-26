@@ -6,7 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- The song's name now also shows under your money before you have a bank account.
+- Pressing down on the D-pad now shows the song's name under whatever money the game shows, even before you have a bank account.
+- The song's name no longer blinks when your money comes or goes while a new song is showing.
+
+### Changed
+
+- Your money showing by itself, like in stores, no longer brings the song's name. Press down on the D-pad to see it.
 
 ## [1.3.0] - 2026-12-22
 

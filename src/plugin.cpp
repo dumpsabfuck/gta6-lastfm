@@ -9,7 +9,7 @@
 //   lastfm.world_radios plugin -> script   {handles}, the answer, in hex
 //   lastfm.draw_letters script -> plugin   the script wants the game's letters
 //   lastfm.letters      plugin -> script   see `Mod::tell_letters`. There may be no answer
-//   lastfm.money        plugin -> script   {opacity, right, top, is_choosing, is_full, home_right, home_top}, see `MoneyHud::View`,
+//   lastfm.money        plugin -> script   {opacity, right, top, is_choosing, home_right, home_top}, see `MoneyHud::View`,
 //                                          and plugin_draws: whether it wants lastfm.line
 //   lastfm.line         script -> plugin   see `tell_plugin` in hud_line.luau
 //   lastfm.state        plugin -> script   see `Mod::tell_script`

@@ -182,7 +182,6 @@ void Mod::tell_money()
         {"right", view.right},
         {"top", view.top},
         {"is_choosing", view.is_choosing},
-        {"is_full", view.is_full},
         {"home_right", view.home_right},
         {"home_top", view.home_top},
         {"plugin_draws", plugin_draws_line()},

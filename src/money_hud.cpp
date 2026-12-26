@@ -70,8 +70,6 @@ MoneyHud::View MoneyHud::read_view()
     find_parts(list);
 
     View view;
-    bool is_saved_shown = false;
-    bool is_wallet_shown = false;
     for (int part = 0; part < kParts; ++part) {
         const auto [address, index] = parts_[part];
         if (address == 0) {
@@ -101,11 +99,8 @@ MoneyHud::View MoneyHud::read_view()
         if (part < kLines) {
             view.opacity = std::max(view.opacity, std::min<int>(read<uint8_t>(address + 0x157), 100));
             view.right = right;
-            is_saved_shown = is_saved_shown || part == kBank || part == kStash;
-            is_wallet_shown = is_wallet_shown || part == kWallet;
         }
     }
-    view.is_full = is_saved_shown && is_wallet_shown;
     return view.opacity > 0 ? view : View{.home_right = view.home_right, .home_top = view.home_top};
 }
 
