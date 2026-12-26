@@ -14,7 +14,6 @@ public:
         float right = 0;
         float top = 0;
         bool is_choosing = false; // in a store: an icon is grey, the one that would not pay
-        bool is_full = false;     // the bank and the wallet, as the arrow shows them, and not one that changed
         float home_right = 0;     // where the first line of money goes, even with none there
         float home_top = 0;
         bool operator==(const View&) const = default;
@@ -27,8 +26,6 @@ public:
     View look() noexcept;
 
 private:
-    static constexpr int kBank = 0;
-    static constexpr int kWallet = 1;
     static constexpr int kLines = 9;
     static constexpr int kPlace = kLines + 2;
     static constexpr int kIcons = kPlace + 1;

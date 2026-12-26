@@ -26,9 +26,9 @@ struct LetterSheet {
     std::vector<Letter> letters;
 };
 
-// The game's font library. The game only opens it as it starts, but VISE keeps a copy in memory for its own menus.
-// Empty when it isn't there. On Windows, holds back every thread that wants memory for as long as it searches, some 0.1 s.
-std::vector<uint8_t> copy_font_library();
+// The game's font library, which the game opens again for us: it only keeps it open for a moment as it starts.
+// Empty when it can't. Only from the game's own thread, and outside of VISE's calls: see `call_every_frame`.
+std::vector<uint8_t> read_font_library(uint64_t image_base);
 
 // Empty when the library isn't one we can read.
 LetterSheet draw_letters(const std::vector<uint8_t>& font_library);

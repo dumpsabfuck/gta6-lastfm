@@ -2,6 +2,18 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/).
 
+## [1.3.1] - 2026-12-25
+
+### Fixed
+
+- Pressing down on the D-pad now shows the song's name under whatever money the game shows, even before you have a bank account.
+- The song's name no longer blinks when your money comes or goes while a new song is showing.
+- The song's name no longer shows up in another font in some launches.
+
+### Changed
+
+- Your money showing by itself, like in stores, no longer brings the song's name. Press down on the D-pad to see it.
+
 ## [1.3.0] - 2026-12-22
 
 ### Added

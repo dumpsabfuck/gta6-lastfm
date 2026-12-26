@@ -2,7 +2,6 @@
 
 #include <doctest/doctest.h>
 
-#include <algorithm>
 #include <cstring>
 
 using namespace lastfm;
@@ -27,21 +26,6 @@ std::vector<uint8_t> fake_library(uint32_t size)
 }
 
 } // namespace
-
-TEST_CASE("finds the font library that is in memory")
-{
-    CHECK(copy_font_library().empty());
-
-    const auto small = fake_library(400'000); // some other file of the game's
-    CHECK(copy_font_library().empty());
-
-    auto library = fake_library(926'563);
-#ifndef _WIN32
-    CHECK(copy_font_library().empty()); // it has to have the font
-#endif
-    std::copy(kSquareFont.begin() + 8, kSquareFont.end(), library.begin() + 8);
-    CHECK(copy_font_library() == library);
-}
 
 TEST_CASE("without a library there are no letters")
 {

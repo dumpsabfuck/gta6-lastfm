@@ -81,6 +81,12 @@ void Mod::on_tick()
         host.emit_event("lastfm.world_radios", json{{"handles", *radios}}.dump(), VISE_EVENT_EMIT_DEFERRED);
     }
     tell_money();
+    if (wants_letters_ && !letters_.valid()) {
+        wants_letters_ = false;
+        if (letters_message_.empty()) {
+            letters_ = std::async(std::launch::async, draw_letters, read_font_library(game::image_base()));
+        }
+    }
     tell_letters();
 }
 
@@ -94,8 +100,8 @@ void Mod::on_draw_letters(const json&)
 {
     if (!letters_message_.empty()) {
         host.emit_event("lastfm.letters", letters_message_, VISE_EVENT_EMIT_DEFERRED);
-    } else if (!letters_.valid()) {
-        letters_ = std::async(std::launch::async, [] { return draw_letters(copy_font_library()); });
+    } else {
+        wants_letters_ = true;
     }
 }
 
@@ -182,7 +188,6 @@ void Mod::tell_money()
         {"right", view.right},
         {"top", view.top},
         {"is_choosing", view.is_choosing},
-        {"is_full", view.is_full},
         {"home_right", view.home_right},
         {"home_top", view.home_top},
         {"plugin_draws", plugin_draws_line()},
