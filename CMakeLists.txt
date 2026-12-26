@@ -70,6 +70,7 @@ add_library(core STATIC
     src/account.cpp
     src/catalog.cpp
     src/files.cpp
+    src/font_library.cpp
     src/hud_letters.cpp
     src/lastfm_api.cpp
     src/listener.cpp
@@ -86,7 +87,6 @@ target_include_directories(core PUBLIC src)
 target_link_libraries(core PUBLIC nlohmann_json::nlohmann_json PRIVATE font_reader)
 if(WIN32)
     target_sources(core PRIVATE
-        src/windows/font_library.cpp
         src/windows/guard.cpp
         src/windows/https.cpp
         src/windows/session_file.cpp
@@ -95,7 +95,6 @@ if(WIN32)
     target_link_libraries(core PUBLIC crypt32 winhttp)
 else()
     target_sources(core PRIVATE
-        src/linux/font_library.cpp
         src/linux/guard.cpp
         src/linux/https.cpp
         src/linux/line.cpp
@@ -150,6 +149,7 @@ endif()
 enable_testing()
 add_executable(core_tests
     tests/account_test.cpp
+    tests/font_library_test.cpp
     tests/hud_letters_test.cpp
     tests/lastfm_api_test.cpp
     tests/listener_test.cpp

@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Pressing down on the D-pad now shows the song's name under whatever money the game shows, even before you have a bank account.
 - The song's name no longer blinks when your money comes or goes while a new song is showing.
+- The song's name no longer shows up in another font in some launches.
 
 ### Changed
 

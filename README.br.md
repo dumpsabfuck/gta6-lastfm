@@ -220,10 +220,11 @@ A cada segundo, eles avisam o plugin do que está tocando. O código do plugin f
 - `worker.cpp`: deixa a internet numa thread separada, pra ela nunca travar o jogo.
 - `world_radio.cpp`: acha as caixas de som, os rádios portáteis e os carros perto de você.
 - `money_hud.cpp`: acha o dinheiro na tela.
+- `font_library.cpp`: pede ao jogo o arquivo com as fontes dele.
 - `hud_letters.cpp`: desenha as letras do nome da música com a fonte do próprio jogo.
 - `src/windows` e `src/linux`: o que muda em cada sistema.
 
-Só `game.cpp`, `money_hud.cpp` e `world_radio.cpp` usam endereços de memória do jogo. <br>
+Só `font_library.cpp`, `game.cpp`, `money_hud.cpp` e `world_radio.cpp` usam endereços de memória do jogo. <br>
 São eles que precisam mudar quando o jogo atualiza.
 
 No Linux, o jogo não acessa a internet, então o plugin envia tudo pelo `curl`. <br>

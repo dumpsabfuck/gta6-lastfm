@@ -5,7 +5,6 @@
 #include <fcntl.h>
 #include <setjmp.h>
 #include <signal.h>
-#include <sys/uio.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -32,22 +31,6 @@ bool run_guarded(uintptr_t, pengvin_guarded_fn function, uintptr_t arg, uint32_t
     }
     sigaction(SIGSEGV, &before, nullptr);
     return is_safe;
-}
-
-bool read_memory(uintptr_t address, uint8_t* out, size_t size)
-{
-    const iovec to{out, size};
-    const iovec from{reinterpret_cast<void*>(address), size};
-    return process_vm_readv(getpid(), &to, 1, &from, 1, 0) == static_cast<ssize_t>(size);
-}
-
-// There is no game, so all the memory is ours.
-bool query_region(uintptr_t, uintptr_t address, pengvin_memory_region_t* region)
-{
-    region->owner = PENGVIN_REGION_OWNER_HOST;
-    region->base = address;
-    region->region_size = uint64_t{1} << 46;
-    return true;
 }
 
 int32_t run_program(uintptr_t, const pengvin_program_run_t* run, pengvin_program_started_t* started)
@@ -100,9 +83,7 @@ int32_t run_program(uintptr_t, const pengvin_program_run_t* run, pengvin_program
 
 const bool is_installed = [] {
     signal(SIGCHLD, SIG_IGN); // no one waits for the programs
-    lastfm::pengvin.memory.read = read_memory;
     lastfm::pengvin.memory_ext.run_guarded = run_guarded;
-    lastfm::pengvin.regions.query = query_region;
     lastfm::pengvin.programs.run = run_program;
     return true;
 }();

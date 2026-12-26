@@ -51,6 +51,7 @@ private:
     WorldRadio world_radio_;
     MoneyHud money_hud_;
     std::optional<MoneyHud::View> last_money_;
+    bool wants_letters_ = false;       // the scripts asked for them, and `on_tick` hasn't read the font yet
     std::future<LetterSheet> letters_; // while they are being drawn
     std::string letters_message_;      // once they are, for when the scripts start again
     std::unordered_map<uint32_t, std::string> texts_;

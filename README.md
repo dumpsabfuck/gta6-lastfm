@@ -220,10 +220,11 @@ Every second, they tell the plugin what's playing. The plugin's code is in `src`
 - `worker.cpp`: keeps the network on its own thread, so it never freezes the game.
 - `world_radio.cpp`: finds the speakers, boomboxes and cars near you.
 - `money_hud.cpp`: finds your money on the screen.
+- `font_library.cpp`: asks the game for the file with its fonts.
 - `hud_letters.cpp`: draws the letters of the song's name with the game's own font.
 - `src/windows` and `src/linux`: what's different on each system.
 
-Only `game.cpp`, `money_hud.cpp` and `world_radio.cpp` use memory addresses from the game. <br>
+Only `font_library.cpp`, `game.cpp`, `money_hud.cpp` and `world_radio.cpp` use memory addresses from the game. <br>
 Those are the ones that have to change when the game updates.
 
 On Linux, the game can't access the internet, so the plugin sends everything through `curl`. <br>
