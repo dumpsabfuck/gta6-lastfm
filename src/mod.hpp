@@ -13,6 +13,7 @@
 
 #include <cstdint>
 #include <future>
+#include <memory>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -41,6 +42,7 @@ private:
     std::string text(uint32_t label, bool is_modded);
     void update_playing(double elapsed);
     void tell_script();
+    void load_photo();
     void tell_money();
     void tell_letters();
 
@@ -53,6 +55,10 @@ private:
     bool wants_letters_ = false;       // the scripts asked for them, and `on_tick` hasn't read the font yet
     std::future<LetterSheet> letters_; // while they are being drawn
     std::string letters_message_;      // once they are, for when the scripts start again
+    std::shared_ptr<const Photo> photo_;
+    nlohmann::json photo_message_; // null until the game has the photo
+    int photo_tries_ = 0;
+    bool wants_photo_ = false;     // the game doesn't have it yet, and `on_tick` hasn't tried again
     std::unordered_map<uint32_t, std::string> texts_;
     uint32_t title_label_ = 0;
     uint32_t artist_label_ = 0;

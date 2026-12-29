@@ -1,7 +1,6 @@
 #include "line.hpp"
 
 #include "host.hpp"
-#include "picture.hpp"
 #include "png.hpp"
 
 #include <nlohmann/json.hpp>
@@ -158,8 +157,8 @@ void show_line(const nlohmann::json& message)
     }
 }
 
-// The line is all that uses it, so VISE doesn't need to have it. The key only says that it worked.
-std::optional<std::string> add_picture(const std::string& name, uint32_t width, uint32_t height,
+// VISE doesn't need to have them. The key only says that it worked.
+std::optional<std::string> add_letters(const std::string& name, uint32_t width, uint32_t height,
     const std::vector<uint8_t>& pixels)
 {
     Image image{width, height, pixels}; // copied before the lock, which the drawing waits for

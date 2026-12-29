@@ -1,6 +1,7 @@
 #include "platform.hpp"
 
 #include "line.hpp"
+#include "picture.hpp"
 
 #include <windows.h>
 
@@ -64,6 +65,13 @@ bool plugin_draws_line()
 }
 
 void show_line(const nlohmann::json&) {}
+
+std::optional<std::string> add_letters(const std::string& name, uint32_t width, uint32_t height,
+    const std::vector<uint8_t>& pixels)
+{
+    const auto key = add_picture(name, width, height, pixels);
+    return key ? std::optional(*key) : std::nullopt;
+}
 
 void open_browser(const std::string& url)
 {

@@ -13,7 +13,6 @@ export type Options = {
     size: number,
     color: Draw.Color,
     room: number, -- the most it may take, in pixels
-    right_aligned: boolean?, -- x is where it ends
 }
 
 local Text = {}
@@ -72,10 +71,6 @@ function Text.write(text: string, x: number, y: number, options: Options)
         if measure(codes, size) > room + 0.5 then
             cut(codes, size, room)
         end
-        width = measure(codes, size)
-    end
-    if options.right_aligned then
-        x -= width
     end
 
     local font = font_for(size)

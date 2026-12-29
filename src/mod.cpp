@@ -19,7 +19,8 @@ namespace {
 
 using nlohmann::json;
 
-constexpr double kSettleTime = 2; // seconds on a song before it counts as playing, so tuning doesn't flood Last.fm
+constexpr int kMostPhotoTries = 10; // one a second
+constexpr double kSettleTime = 2;   // seconds on a song before it counts as playing, so tuning doesn't flood Last.fm
 
 const char* name_of(AccountState state)
 {
@@ -37,7 +38,7 @@ Mod::Mod(const vise::Host& vise_host, const Folders& folders)
     : host(vise_host), icon_path_(folders.icon),
       worker_(LastfmApi(LASTFM_API_KEY, LASTFM_API_SECRET, send_https), folders.data, open_browser,
           [this](const std::string& text) { host.log(VISE_LOG_INFO, "lastfm: " + text); },
-          [] { return check_for_update(LASTFM_VERSION); }),
+          [] { return check_for_update(LASTFM_VERSION); }, download),
       world_radio_(game::image_base()), money_hud_(game::image_base())
 {
 }
@@ -102,6 +103,9 @@ void Mod::on_tick()
         }
     }
     tell_letters();
+    if (std::exchange(wants_photo_, false)) {
+        load_photo();
+    }
 }
 
 void Mod::on_refresh(const json&)
@@ -159,6 +163,13 @@ void Mod::update_playing(double elapsed)
 void Mod::tell_script()
 {
     const Status status = worker_.status();
+    if (status.photo != photo_) {
+        photo_ = status.photo;
+        photo_message_ = nullptr;
+        photo_tries_ = 0;
+    }
+    wants_photo_ = photo_ && photo_message_.is_null() && photo_tries_ < kMostPhotoTries;
+
     json state = {
         {"account", name_of(status.account)},
         {"user", status.user},
@@ -166,6 +177,9 @@ void Mod::tell_script()
         {"icon_path", icon_path_},
         {"has_update", status.has_update},
     };
+    if (!photo_message_.is_null()) {
+        state["photo"] = photo_message_;
+    }
     if (status.last_sent) {
         state["last_sent"] = {{"artist", status.last_sent->artist}, {"title", status.last_sent->title}};
     }
@@ -190,6 +204,40 @@ void Mod::tell_script()
     if (told != last_told_ && host.emit_event("lastfm.state", told, VISE_EVENT_EMIT_DEFERRED) == VISE_OK) {
         last_told_ = std::move(told);
     }
+}
+
+void Mod::load_photo()
+{
+    const auto load = [](const std::string& name, const Image& image) { // takes the place of the last account's
+        return add_picture(name, image.width, image.height, image.pixels);
+    };
+    const std::string large = "lastfm_photo";
+    const std::string small = "lastfm_photo_small";
+    const auto large_key = load(large, photo_->large);
+    const auto small_key = large_key ? load(small, photo_->small) : large_key;
+    if (!small_key) {
+        if (small_key.error() == PictureProblem::refused && ++photo_tries_ == kMostPhotoTries) {
+            host.log(VISE_LOG_WARN, "lastfm: can't show the player's photo");
+        }
+        return;
+    }
+
+    json message = {
+        {"large", {{"key", *large_key}, {"name", large}}},
+        {"small", {{"key", *small_key}, {"name", small}}},
+    };
+    if (photo_->frames > 1) {
+        const auto margin = [&](const Image& image) { // of the width of a frame
+            return static_cast<double>(kPhotoMargin * photo_->columns) / image.width;
+        };
+        message["large"]["margin"] = margin(photo_->large);
+        message["small"]["margin"] = margin(photo_->small);
+        message["frames"] = photo_->frames;
+        message["columns"] = photo_->columns;
+        message["rows"] = photo_->rows;
+        message["every"] = photo_->every;
+    }
+    photo_message_ = std::move(message);
 }
 
 void Mod::tell_money()
@@ -220,7 +268,7 @@ void Mod::tell_letters()
 
     constexpr const char* kName = "lastfm_hud_letters";
     const LetterSheet sheet = letters_.get();
-    const auto key = sheet.letters.empty() ? std::nullopt : add_picture(kName, sheet.width, sheet.height, sheet.pixels);
+    const auto key = sheet.letters.empty() ? std::nullopt : add_letters(kName, sheet.width, sheet.height, sheet.pixels);
     if (!key) {
         host.log(VISE_LOG_WARN, "lastfm: can't use the game's letters on the HUD");
         return;

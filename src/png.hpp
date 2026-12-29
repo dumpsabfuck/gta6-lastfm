@@ -11,7 +11,8 @@ struct Image {
     std::vector<uint8_t> pixels; // RGBA
 };
 
-// Only what tools/make_hud.py writes: 8 bits, RGBA, not interlaced. Empty for anything else.
-Image read_png(const std::vector<uint8_t>& file);
+// Only what tools/make_hud.py and Last.fm write: 8 bits, RGBA, not interlaced. Empty for anything else, and for a
+// picture with a side longer than `longest_side`, which limits how much memory a file from the internet can take.
+Image read_png(const std::vector<uint8_t>& file, uint32_t longest_side = 4096);
 
 } // namespace lastfm

@@ -20,6 +20,14 @@ local LANGUAGES = {
     require("@/i18n/zh-tw"),
 } :: { any }
 
+-- A few of the app's are lists. i18n/en.luau has them all.
+export type AppTexts = {
+    short: { [string]: string },
+    levels: { string },
+    level_hints: { string },
+    [string]: string,
+}
+
 local by_hash: { [number]: any } = {}
 for _, language in LANGUAGES do
     for _, tag in language.tags do
@@ -59,7 +67,7 @@ local function format_plays(language: any, count: number): string
     return if count == 1 then language.plays.one else string.format(language.plays.many, count)
 end
 
-function Language.app(): { [string]: string }
+function Language.app(): AppTexts
     return for_app().app
 end
 

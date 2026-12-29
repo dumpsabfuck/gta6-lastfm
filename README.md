@@ -41,7 +41,7 @@ Songs show up on screen when they start, and the radio menu shows your scrobbles
    ```
 
 4. Start the game, take out your phone and open the Last.fm app
-5. Pick `Connect account` and approve it in your PC's browser
+5. Pick `Connect last.fm` and approve it in your PC's browser
 6. That's it, turn on the radio and enjoy :)
 
 ### Linux
@@ -53,7 +53,7 @@ Songs show up on screen when they start, and the radio menu shows your scrobbles
 5. Download [gta6-lastfm-linux.zip](https://github.com/dumpsabfuck/gta6-lastfm/releases/latest/download/gta6-lastfm-linux.zip) and extract it into your mods folder
 6. Go back to `Mods` and make sure VISE and Last.fm are both on
 7. Start the game, take out your phone and open the Last.fm app
-8. Pick `Connect account` and approve it in your PC's browser
+8. Pick `Connect last.fm` and approve it in your PC's browser
 9. That's it, turn on the radio and enjoy :)
 
 ### Updating
@@ -62,6 +62,21 @@ When the game starts, the mod asks GitHub if there's a new version. If there is,
 pick `New update available` and the download page opens in your PC's browser.
 
 Then close the game and extract the new ZIP over the old one. You won't lose your login or settings.
+
+## The app
+
+Before you connect, the app explains what Last.fm and scrobbling are. After that, it has four screens:
+
+- Home: the song that's playing, your scrobbles of it, a bar that fills up until it scrobbles and a button for each of the other screens.
+- `Scrobble`: what counts, among `Car radio`, `Headphones`, `Radios nearby` and `Pirate radio stations`.
+- `On-screen alerts`: `When a song starts` and `When it goes to last.fm`.
+- `Account`: your Last.fm name and `Sign out`. On Windows, your photo shows in the app too, and a GIF moves, unless it's too big.
+
+With `Radios nearby` on, move left or right below it to pick which radios count:
+
+- `All`: even the faintest ones. It's the default.
+- `Close`: only the ones you hear well.
+- `Next to you`: only the ones right next to you.
 
 ## Uninstall
 
@@ -87,7 +102,7 @@ That's Last.fm's own rule, and the song has to be longer than 30 seconds.
 
 If you walk away from a radio and come back to the same song, the mod picks up where you left off.
 
-In the app, you choose what scrobbles: `Car radio`, `Headphones` and `Radios nearby`.
+In the app, under `Scrobble`, you choose what counts.
 
 </details>
 
@@ -113,7 +128,7 @@ On the radio menu, your scrobble count for the song is under the artist's name.
 Yes, in the app, under `On-screen alerts`:
 
 - `When a song starts`: the song's name in the corner. With it off, you still see it when you press down on the D-pad.
-- `When it goes to Last.fm`: the alert for each scrobble.
+- `When it goes to last.fm`: the alert for each scrobble.
 
 </details>
 
@@ -122,7 +137,7 @@ Yes, in the app, under `On-screen alerts`:
         <strong>Does it work with stations from mods?</strong>
     </summary>
 
-Yes, just turn on `Include mod stations` in the app.
+Yes, just turn on `Pirate radio stations` under `Scrobble`, in the app.
 
 If the mod plays your Spotify and Spotify already scrobbles on its own, leave it off. <br>
 Otherwise, every song will scrobble twice.
@@ -166,7 +181,7 @@ On Windows, the key is in `scripts/.data/lastfm`, encrypted with your Windows ac
 On Linux, it's in `.pengvin/data/lastfm/account`, in your mods folder, and it's **not encrypted**. <br>
 Only your user can open the file, but any program you run can read it.
 
-To sign out, pick `Sign out` in the app and press again to confirm. <br>
+To sign out, open `Account` in the app, pick `Sign out` and press again to confirm. <br>
 To cut off the mod's access, remove it [in your Last.fm settings](https://www.last.fm/settings/applications).
 
 </details>
@@ -235,6 +250,7 @@ Every second, they tell the plugin what's playing. The plugin's code is in `src`
 - `scrobbler.cpp`: sends the scrobbles.
 - `worker.cpp`: keeps the network on its own thread, so it never freezes the game.
 - `update.cpp`: asks GitHub if there's a new version of the mod.
+- `photo.cpp`: gets your Last.fm photo and cuts it in a circle. With a GIF, it does that to every frame.
 - `world_radio.cpp`: finds the speakers, boomboxes and cars near you.
 - `money_hud.cpp`: finds your money on the screen.
 - `font_library.cpp`: asks the game for the file with its fonts.

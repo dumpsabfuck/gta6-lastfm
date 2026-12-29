@@ -5,7 +5,7 @@
 
 local LOOK_TICKS = 2 -- how long a button stays free before it counts as released
 
-export type Name = "up" | "down" | "accept" | "back"
+export type Name = "up" | "down" | "left" | "right" | "accept" | "back"
 
 type Button = {
     controls: { number }, -- the game's names for it: in menus, in scripts and in the front end
@@ -34,14 +34,15 @@ end
 local BUTTONS: { [Name]: Button } = {
     up = button({ 0x911CB09E, 0x0DC15ADD, 0x6319DB71 }, "DPAD_UP", { "UP" }, 0.15),
     down = button({ 0x4403F97F, 0xB1DA5574, 0x05CA7C52 }, "DPAD_DOWN", { "DOWN" }, 0.15),
+    left = button({ 0xAD7FCC5B, 0x1AF81D9E, 0xA65EBAB4 }, "DPAD_LEFT", { "LEFT" }, 0.15),
+    right = button({ 0x65F9EC5B, 0x82A9B758, 0xDEB34313 }, "DPAD_RIGHT", { "RIGHT" }, 0.15),
     accept = button({ 0x43DBF61F, 0x37933367, 0xC7B5340A }, "A", { "ENTER" }, 0.25),
     back = button({ 0x308588E6, 0x22A3B800, 0x156F7119 }, "B", { "BACKSPACE", "ESCAPE" }, 0.25),
 }
 
--- The app doesn't use them, but the phone would: left, right, its reminders, its other button and the phone itself.
+-- The app doesn't use them, but the phone would: its reminders, its other button and the phone itself.
 local UNUSED_CONTROLS = {
-    0xAD7FCC5B, 0x1AF81D9E, 0xA65EBAB4, 0x65F9EC5B, 0x82A9B758, 0xDEB34313, 0xFBD7B3E6, 0xA4DB0458, 0x6DB8C62F,
-    0xD596CFB0, 0x771D6E13, 0x7C0162C0, 0x4CF871D0,
+    0xFBD7B3E6, 0xA4DB0458, 0x6DB8C62F, 0xD596CFB0, 0x771D6E13, 0x7C0162C0, 0x4CF871D0,
 }
 
 local Buttons = {}

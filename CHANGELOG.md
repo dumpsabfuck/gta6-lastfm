@@ -2,6 +2,27 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Screens in the app: the home shows what's playing and opens `Scrobble`, `On-screen alerts` and `Account`.
+- Without an account, the app explains what Last.fm is, what scrobbling is and what the app does, along a line that fills up until the song counts.
+- On Windows, your Last.fm photo in the app. A GIF moves, unless it's too big.
+- Three levels for `Radios nearby`: `All`, the default, counts even the quietest ones; `Close` only the radios you hear well; `Next to you` only the ones right next to you.
+- A bar under the song that fills up until it scrobbles.
+
+### Changed
+
+- New names in the app: `Send to Last.fm` is now `Scrobble`, `Include mod stations` is now `Pirate radio stations` and `Connect account` is now `Connect last.fm`.
+- A line under each switch says what it's about.
+- Back returns to the home before it closes the app.
+- Of the radios nearby, the one you hear the loudest counts, and no longer the closest. Loud ones count from farther away, up to 25 meters.
+
+### Fixed
+
+- A shop's music no longer scrobbles from the street after you stop hearing it.
+
 ## [1.4.0] - 2026-12-26
 
 ### Added

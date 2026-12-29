@@ -1,6 +1,8 @@
 #include "worker.hpp"
 
 #include "fake_lastfm.hpp"
+#include "png_file.hpp"
+#include "session_file.hpp"
 #include "temporary_folder.hpp"
 #include "update.hpp"
 
@@ -38,6 +40,8 @@ struct Running {
     std::vector<std::string> opened;
     std::mutex sign_in_page; // the worker is stuck opening it while a test has this
     std::atomic<int> checks = 0;
+    std::mutex photo; // the server is stuck sending it while a test has this
+    std::atomic<int> logged = 0;
     Worker worker;
 
     Running(const TemporaryFolder& folder, Worker::CheckForUpdate check)
@@ -51,10 +55,14 @@ struct Running {
                       const std::lock_guard wait(sign_in_page);
                   }
               },
-              [](const std::string&) {},
+              [this](const std::string&) { ++logged; },
               [this, check = std::move(check)] {
                   ++checks;
                   return check();
+              },
+              [this](const std::string&, const std::string&, size_t) -> std::optional<Download> {
+                  const std::lock_guard wait(photo);
+                  return Download{200, as_text(make_png(2, 2, std::vector<uint8_t>(2 * 2 * 4, 255)))};
               })
     {
     }
@@ -147,5 +155,31 @@ TEST_CASE("the download page doesn't wait for what the worker is doing")
         test.worker.open_download_page();
         CHECK(happens([&] { return test.pages().size() == 2; }));
     }
+    test.worker.stop();
+}
+
+TEST_CASE("the photo comes and goes with the account, and signing out doesn't wait for it")
+{
+    const TemporaryFolder folder;
+    REQUIRE(save_session(folder.path / "session.dat", {"player", "SESSION"}));
+    Running& test = start(folder, [] { return false; });
+    {
+        const std::lock_guard hold(test.photo);
+        CHECK(happens([&] { return !test.web.sent("user.getInfo").empty(); }));
+        CHECK(happens([&] { return test.worker.status().user == "player"; }));
+        CHECK_FALSE(test.worker.status().photo);
+        test.worker.sign_out();
+        CHECK(happens([&] { return test.worker.status().account == AccountState::signed_out; }));
+    }
+    std::this_thread::sleep_for(2 * kStep);
+    CHECK_FALSE(test.worker.status().photo);
+
+    CHECK(test.can_sign_in());
+    CHECK(happens([&] { return test.worker.status().account == AccountState::signed_in; }));
+    CHECK(happens([&] { return test.worker.status().photo != nullptr; }));
+    CHECK(test.web.sent("user.getInfo").size() == 1); // it is the same account
+    test.worker.sign_out();
+    CHECK(happens([&] { return !test.worker.status().photo; }));
+    CHECK(test.logged == 0);
     test.worker.stop();
 }

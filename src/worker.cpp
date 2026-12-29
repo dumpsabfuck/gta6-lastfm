@@ -23,10 +23,10 @@ double steady_seconds()
 } // namespace
 
 Worker::Worker(LastfmApi api, const std::filesystem::path& data_folder, Account::OpenBrowser open_browser, Log log,
-    CheckForUpdate check_for_update)
+    CheckForUpdate check_for_update, GetPublic get)
     : api_(std::move(api)), store_(data_folder / "plays.json"),
       open_browser_(std::move(open_browser)), account_(api_, data_folder / "session.dat", open_browser_),
-      log_(std::move(log))
+      photo_finder_(api_, std::move(get)), log_(std::move(log))
 {
     // On its own, because GitHub may take a minute to not answer, and Last.fm doesn't have to wait for it.
     std::thread([has_update = has_update_, check = std::move(check_for_update)] {
@@ -146,6 +146,7 @@ void Worker::step(double clock)
     Status status{.account = account_.state()};
     if (scrobbler_) {
         status.user = session->user;
+        status.photo = photo_finder_.step(clock, session->user);
         status.tracks = scrobbler_->catalog().tracks();
         status.sent = scrobbler_->sent();
         status.last_sent = scrobbler_->last_sent();

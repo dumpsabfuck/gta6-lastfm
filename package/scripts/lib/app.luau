@@ -18,7 +18,7 @@ local App = {}
 local function add_tile()
     has_tried_tile = true
     local icon = Draw.picture("@/assets/icon.png")
-    local id, problem = vise.gameui.phone.app_add("lastfm", "Last.fm", if icon then icon.key else nil)
+    local id, problem = vise.gameui.phone.app_add("lastfm", "last.fm", if icon then icon.key else nil)
     if type(id) == "number" then
         tile = id
     else
@@ -50,9 +50,13 @@ local function handle_buttons(elapsed: number)
         Page.move(-1)
     elseif pressed.down then
         Page.move(1)
+    elseif pressed.left then
+        Page.slide(-1)
+    elseif pressed.right then
+        Page.slide(1)
     elseif pressed.accept then
         Page.press()
-    elseif pressed.back then
+    elseif pressed.back and not Page.back() then
         close()
     end
 end
