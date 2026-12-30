@@ -23,9 +23,12 @@ double steady_seconds()
 } // namespace
 
 Worker::Worker(LastfmApi api, const std::filesystem::path& data_folder, Account::OpenBrowser open_browser, Log log,
-    CheckForUpdate check_for_update)
+    CheckForUpdate check_for_update, GetPublic get)
     : api_(std::move(api)), store_(data_folder / "plays.json"),
       open_browser_(std::move(open_browser)), account_(api_, data_folder / "session.dat", open_browser_),
+      photo_finder_([api = api_, get](const std::string& user) { return find_photo(api, get, user); }),
+      cover_finder_([store = std::make_shared<CoverStore>(data_folder / "covers", std::move(get))](
+                        const std::string& hash) { return store->find(hash); }),
       log_(std::move(log))
 {
     // On its own, because GitHub may take a minute to not answer, and Last.fm doesn't have to wait for it.
@@ -49,6 +52,12 @@ void Worker::set_playing(const std::optional<Play>& play)
 {
     const std::lock_guard lock(mutex_);
     playing_ = play;
+}
+
+void Worker::set_wants_covers(bool wants_covers)
+{
+    const std::lock_guard lock(mutex_);
+    wants_covers_ = wants_covers;
 }
 
 void Worker::sign_in()
@@ -114,10 +123,12 @@ void Worker::step(double clock)
 {
     Request request;
     std::optional<Play> playing;
+    bool wants_covers = false;
     {
         const std::lock_guard lock(mutex_);
         request = std::exchange(request_, Request::none);
         playing = playing_;
+        wants_covers = wants_covers_;
     }
 
     if (request == Request::sign_in) {
@@ -146,6 +157,9 @@ void Worker::step(double clock)
     Status status{.account = account_.state()};
     if (scrobbler_) {
         status.user = session->user;
+        status.photo = photo_finder_.step(clock, session->user);
+        const Track* track = playing ? scrobbler_->catalog().known(playing->song) : nullptr;
+        status.cover = cover_finder_.step(clock, track && wants_covers ? track->cover : "");
         status.tracks = scrobbler_->catalog().tracks();
         status.sent = scrobbler_->sent();
         status.last_sent = scrobbler_->last_sent();

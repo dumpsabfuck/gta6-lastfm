@@ -13,7 +13,7 @@ namespace lastfm {
 
 namespace {
 
-constexpr float kRange = 12; // metres
+constexpr float kRange = 25; // metres. A loud car with an open door is heard from about here
 constexpr uint32_t kEntitiesPerStep = 2000;
 
 constexpr struct {

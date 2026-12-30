@@ -42,3 +42,20 @@ T.test("each alert has a switch of its own, on until the player turns it off", f
     T.equal(Settings.get("notify"), true)
     Settings.toggle("announce_songs")
 end)
+
+T.test("every radio of the world counts until the player picks another level", function()
+    vise.storage.set("world_level", nil)
+    T.equal(Settings.world_level(), "all")
+    for _, level in { "near", "beside", "all" } :: { Settings.WorldLevel } do
+        Settings.set_world_level(level)
+        T.equal(Settings.world_level(), level)
+    end
+end)
+
+T.test("a level it doesn't know is all of them", function()
+    for _, saved in { "loud", 2, true } :: { any } do
+        vise.storage.set("world_level", saved)
+        T.equal(Settings.world_level(), "all")
+    end
+    vise.storage.set("world_level", nil)
+end)

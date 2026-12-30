@@ -11,7 +11,6 @@ namespace lastfm {
 
 namespace {
 
-constexpr uint32_t kBiggestSide = 4096;
 constexpr size_t kPixel = 4;
 
 uint32_t read_big_endian(const uint8_t* bytes)
@@ -221,7 +220,7 @@ uint8_t guess(uint8_t filter, int left, int up, int corner)
     }
 }
 
-Image read(const std::vector<uint8_t>& file)
+Image read(const std::vector<uint8_t>& file, uint32_t longest_side)
 {
     constexpr uint8_t kStart[] = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
     constexpr uint8_t kFormat[] = {8, 6, 0, 0, 0}; // the only one we read
@@ -230,7 +229,7 @@ Image read(const std::vector<uint8_t>& file)
         return {};
     }
     Image image{read_big_endian(&file[16]), read_big_endian(&file[20]), {}};
-    if (image.width == 0 || image.height == 0 || image.width > kBiggestSide || image.height > kBiggestSide) {
+    if (image.width == 0 || image.height == 0 || image.width > longest_side || image.height > longest_side) {
         return {};
     }
 
@@ -265,10 +264,10 @@ Image read(const std::vector<uint8_t>& file)
 
 } // namespace
 
-Image read_png(const std::vector<uint8_t>& file)
+Image read_png(const std::vector<uint8_t>& file, uint32_t longest_side)
 {
     try {
-        return read(file);
+        return read(file, longest_side);
     } catch (const std::runtime_error&) {
         return {};
     }

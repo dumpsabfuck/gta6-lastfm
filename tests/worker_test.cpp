@@ -1,6 +1,8 @@
 #include "worker.hpp"
 
 #include "fake_lastfm.hpp"
+#include "png_file.hpp"
+#include "session_file.hpp"
 #include "temporary_folder.hpp"
 #include "update.hpp"
 
@@ -38,6 +40,9 @@ struct Running {
     std::vector<std::string> opened;
     std::mutex sign_in_page; // the worker is stuck opening it while a test has this
     std::atomic<int> checks = 0;
+    std::mutex photo; // the server is stuck sending it while a test has this
+    std::atomic<int> downloads = 0;
+    std::atomic<int> logged = 0;
     Worker worker;
 
     Running(const TemporaryFolder& folder, Worker::CheckForUpdate check)
@@ -51,10 +56,15 @@ struct Running {
                       const std::lock_guard wait(sign_in_page);
                   }
               },
-              [](const std::string&) {},
+              [this](const std::string&) { ++logged; },
               [this, check = std::move(check)] {
                   ++checks;
                   return check();
+              },
+              [this](const std::string&, const std::string&, size_t) -> std::optional<Download> {
+                  ++downloads;
+                  const std::lock_guard wait(photo);
+                  return Download{200, as_text(make_png(2, 2, std::vector<uint8_t>(2 * 2 * 4, 255)))};
               })
     {
     }
@@ -147,5 +157,74 @@ TEST_CASE("the download page doesn't wait for what the worker is doing")
         test.worker.open_download_page();
         CHECK(happens([&] { return test.pages().size() == 2; }));
     }
+    test.worker.stop();
+}
+
+TEST_CASE("the photo comes and goes with the account, and signing out doesn't wait for it")
+{
+    const TemporaryFolder folder;
+    REQUIRE(save_session(folder.path / "session.dat", {"player", "SESSION"}));
+    Running& test = start(folder, [] { return false; });
+    {
+        const std::lock_guard hold(test.photo);
+        CHECK(happens([&] { return !test.web.sent("user.getInfo").empty(); }));
+        CHECK(happens([&] { return test.worker.status().user == "player"; }));
+        CHECK_FALSE(test.worker.status().photo);
+        test.worker.sign_out();
+        CHECK(happens([&] { return test.worker.status().account == AccountState::signed_out; }));
+    }
+    std::this_thread::sleep_for(2 * kStep);
+    CHECK_FALSE(test.worker.status().photo);
+
+    CHECK(test.can_sign_in());
+    CHECK(happens([&] { return test.worker.status().account == AccountState::signed_in; }));
+    CHECK(happens([&] { return test.worker.status().photo != nullptr; }));
+    CHECK(test.web.sent("user.getInfo").size() == 1); // it is the same account
+    test.worker.sign_out();
+    CHECK(happens([&] { return !test.worker.status().photo; }));
+    CHECK(test.logged == 0);
+    test.worker.stop();
+}
+
+TEST_CASE("the cover is only downloaded for who can show it, and goes with its song")
+{
+    const TemporaryFolder folder;
+    REQUIRE(save_session(folder.path / "session.dat", {"player", "SESSION"}));
+    Running& test = start(folder, [] { return false; });
+    CHECK(happens([&] { return test.worker.status().photo != nullptr; }));
+    CHECK(test.downloads == 1);
+
+    const std::string hash = "00112233445566778899aabbccddeeff";
+    const std::string address = "https://lastfm.freetls.fastly.net/i/u/34s/" + hash + ".png";
+    const nlohmann::json album{{"image", nlohmann::json::array({{{"#text", address}}})}};
+    test.web.tracks[{"ONE", "WITH"}] = {.artist = "One", .title = "With", .album = album};
+    test.web.tracks[{"ONE", "WITHOUT"}] = {.artist = "One", .title = "Without"};
+    const Song with{"ONE", "WITH"};
+    const Song without{"ONE", "WITHOUT"};
+    test.worker.set_playing(Play{.song = with});
+    CHECK(happens([&] { return test.worker.status().tracks.contains(with); }));
+    std::this_thread::sleep_for(2 * kStep);
+    CHECK(test.downloads == 1);
+    CHECK_FALSE(test.worker.status().cover);
+
+    {
+        const std::lock_guard hold(test.photo); // a slow cover holds neither the songs nor signing out
+        test.worker.set_wants_covers(true);
+        CHECK(happens([&] { return test.downloads == 2; }));
+        test.worker.set_playing(Play{.song = without});
+        CHECK(happens([&] { return test.worker.status().tracks.contains(without); }));
+    }
+    std::this_thread::sleep_for(2 * kStep);
+    CHECK_FALSE(test.worker.status().cover);
+
+    test.worker.set_playing(Play{.song = with});
+    CHECK(happens([&] { return test.worker.status().cover != nullptr; }));
+    CHECK(test.worker.status().cover->hash == hash);
+    CHECK(test.downloads == 2); // it was on its way when the song changed
+    CHECK(std::filesystem::exists(folder.path / "covers" / (hash + ".png")));
+    CHECK(test.web.sent("track.getInfo").size() == 2);
+    test.worker.set_playing(std::nullopt);
+    CHECK(happens([&] { return !test.worker.status().cover; }));
+    CHECK(test.logged == 3); // the two songs on the profile, one of them twice
     test.worker.stop();
 }

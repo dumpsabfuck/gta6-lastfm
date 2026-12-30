@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <map>
+#include <mutex>
 #include <string>
 #include <utility>
 #include <vector>
@@ -17,6 +18,7 @@ public:
         int listeners = 1;
         int plays = 0;
         int seconds = 200;
+        nlohmann::json album = nullptr; // left out when null
     };
 
     std::map<std::string, int> artists;                              // listeners, by name in upper case
@@ -25,6 +27,8 @@ public:
     std::string broken_artist;                                       // always answered with an error
     std::string nonsense_method;                                     // answered with an empty object
     std::string ignored_code = "0";
+    nlohmann::json images = nlohmann::json::array({{{"#text",        // of the player
+        "https://lastfm-img.freetls.fastly.net/i/u/34s/0123456789abcdef0123456789abcdef.png"}}});
     bool is_offline = false;
     std::vector<lastfm::Params> requests;
 
@@ -35,6 +39,7 @@ public:
 
     std::vector<lastfm::Params> sent(const std::string& method) const
     {
+        const std::lock_guard lock(mutex_);
         std::vector<lastfm::Params> matching;
         std::ranges::copy_if(requests, std::back_inserter(matching),
             [&](const lastfm::Params& request) { return request.at("method") == method; });
@@ -43,6 +48,8 @@ public:
 
 private:
     using json = nlohmann::json;
+
+    mutable std::mutex mutex_; // the photo is asked for on a thread of its own
 
     static std::string decode(const std::string& text)
     {
@@ -79,6 +86,7 @@ private:
     {
         const lastfm::Params params = parse(form);
         const std::string method = params.at("method");
+        const std::lock_guard lock(mutex_);
         requests.push_back(params);
         if (is_offline) {
             return std::nullopt;
@@ -106,6 +114,9 @@ private:
         if (method == "track.scrobble") {
             return json{{"scrobbles", {{"scrobble", {{"ignoredMessage", {{"code", ignored_code}}}}}}}}.dump();
         }
+        if (method == "user.getInfo") {
+            return json{{"user", {{"name", params.at("user")}, {"image", images}}}}.dump();
+        }
         if (method == "auth.getToken") {
             return json{{"token", "TOKEN"}}.dump();
         }
@@ -117,12 +128,16 @@ private:
 
     static std::string describe(const Track& track)
     {
-        return json{{"track", {
+        json answer{{"track", {
             {"name", track.title},
             {"artist", {{"name", track.artist}}},
             {"duration", std::to_string(track.seconds * 1000)},
             {"listeners", std::to_string(track.listeners)},
             {"userplaycount", std::to_string(track.plays)},
-        }}}.dump();
+        }}};
+        if (!track.album.is_null()) {
+            answer["track"]["album"] = track.album;
+        }
+        return answer.dump();
     }
 };

@@ -41,7 +41,7 @@ A música aparece na tela quando começa, e o menu do rádio mostra quantos scro
    ```
 
 4. Abra o jogo, pegue o celular e entre no app do Last.fm
-5. Escolha `Conectar conta` e aprove no navegador do PC
+5. Escolha `Conectar last.fm` e aprove no navegador do PC
 6. Agora é só ligar o rádio e curtir :)
 
 ### Linux
@@ -53,7 +53,7 @@ A música aparece na tela quando começa, e o menu do rádio mostra quantos scro
 5. Baixe o [gta6-lastfm-linux.zip](https://github.com/dumpsabfuck/gta6-lastfm/releases/latest/download/gta6-lastfm-linux.zip) e extraia na pasta de mods
 6. Volte em `Mods` e deixe o VISE e o Last.fm ligados
 7. Abra o jogo, pegue o celular e entre no app do Last.fm
-8. Escolha `Conectar conta` e aprove no navegador do PC
+8. Escolha `Conectar last.fm` e aprove no navegador do PC
 9. Agora é só ligar o rádio e curtir :)
 
 ### Atualização
@@ -63,14 +63,29 @@ escolha `Nova atualização disponível` e a página de download abre no navegad
 
 Depois, feche o jogo e extraia o ZIP novo por cima do antigo. Você não perde o login nem as opções.
 
+## O app
+
+Antes de conectar, o app explica o que é o Last.fm e o que é scrobblar. Depois, ele tem quatro telas:
+
+- Início: a música que está tocando, a capa do álbum, seus scrobbles dela, uma barra que enche até a hora do scrobble e um botão pra cada uma das outras telas.
+- `Scrobblar`: o que conta, entre `Rádio do carro`, `Fone`, `Rádios por perto` e `Incluir rádios piratas`.
+- `Avisos na tela`: `Quando a música começa` e `Quando vai pro last.fm`, com uma prévia de como cada um aparece no jogo.
+- `Conta`: seu nome no Last.fm e `Sair da conta`. A sua foto também aparece no app, e um GIF se mexe, se não for grande demais.
+
+Com `Rádios por perto` ligado, mova pra esquerda ou pra direita embaixo dele pra escolher quais rádios contam:
+
+- `Todos`: até os mais baixinhos. É o padrão.
+- `Perto`: só os que você ouve bem.
+- `Do lado`: só os que estão do seu lado.
+
 ## Desinstalação
 
-No Windows, apague a pasta `packages/lastfm` e o `plugins/lastfm-lock.asi`. Pra apagar também o login e as opções:
+No Windows, apague a pasta `packages/lastfm` e o `plugins/lastfm-lock.asi`. Pra apagar também o login, as opções e as capas guardadas:
 
 - `scripts/.data/lastfm`
 - `scripts/.data/lastfm.json`
 
-No Linux, apague a pasta `lastfm` da sua pasta de mods. Pra apagar também o login e as opções, nessa mesma pasta:
+No Linux, apague a pasta `lastfm` da sua pasta de mods. Pra apagar também o login, as opções e as capas guardadas, nessa mesma pasta:
 
 - `.pengvin/data/lastfm`
 - `.pengvin/data/vise/scripts/.data/lastfm.json`
@@ -87,7 +102,7 @@ A regra é do próprio Last.fm, e só vale pra músicas com mais de 30 segundos.
 
 Se você sair de perto do rádio e voltar na mesma música, o mod continua de onde parou.
 
-No app, você escolhe o que scrobbla: `Rádio do carro`, `Fone` e `Rádios por perto`.
+No app, em `Scrobblar`, você escolhe o que conta.
 
 </details>
 
@@ -110,10 +125,10 @@ No menu do rádio, os seus scrobbles da música ficam embaixo do nome do artista
         <strong>Dá pra desligar os avisos?</strong>
     </summary>
 
-Dá, no app, em `Avisos na tela do jogo`:
+Dá, no app, em `Avisos na tela`:
 
 - `Quando a música começa`: o nome da música no canto da tela. Desligado, ele ainda aparece quando você aperta pra baixo no direcional.
-- `Quando vai pro Last.fm`: o aviso de cada scrobble.
+- `Quando vai pro last.fm`: o aviso de cada scrobble.
 
 </details>
 
@@ -122,7 +137,7 @@ Dá, no app, em `Avisos na tela do jogo`:
         <strong>Funciona com rádios de mods?</strong>
     </summary>
 
-Funciona, é só ligar `Incluir estações de mods` no app.
+Funciona, é só ligar `Incluir rádios piratas` em `Scrobblar`, no app.
 
 Se o mod toca o seu Spotify e o Spotify já scrobbla sozinho, deixe desligado. <br>
 Senão, cada música scrobbla duas vezes.
@@ -166,7 +181,7 @@ No Windows, a chave fica em `scripts/.data/lastfm`, criptografada com o seu usu�
 No Linux, ela fica em `.pengvin/data/lastfm/account`, na sua pasta de mods, e **não é criptografada**. <br>
 Só o seu usuário abre o arquivo, mas qualquer programa que você rodar consegue ler.
 
-Pra sair da conta, escolha `Sair da conta` no app e aperte de novo pra confirmar. <br>
+Pra sair da conta, abra `Conta` no app, escolha `Sair da conta` e aperte de novo pra confirmar. <br>
 Pra cortar o acesso do mod, remova ele [nas configurações do Last.fm](https://www.last.fm/settings/applications).
 
 </details>
@@ -235,10 +250,12 @@ A cada segundo, eles avisam o plugin do que está tocando. O código do plugin f
 - `scrobbler.cpp`: envia os scrobbles.
 - `worker.cpp`: deixa a internet numa thread separada, pra ela nunca travar o jogo.
 - `update.cpp`: pergunta ao GitHub se saiu uma versão nova do mod.
+- `photo.cpp`: busca a sua foto no Last.fm e recorta em círculo. Num GIF, faz isso com cada quadro.
+- `cover.cpp`: baixa a capa do álbum no Last.fm e guarda as últimas 300 no seu PC, pra não pedir de novo.
 - `world_radio.cpp`: acha as caixas de som, os rádios portáteis e os carros perto de você.
 - `money_hud.cpp`: acha o dinheiro na tela.
 - `font_library.cpp`: pede ao jogo o arquivo com as fontes dele.
-- `hud_letters.cpp`: desenha as letras do nome da música com a fonte do próprio jogo.
+- `hud_letters.cpp`: desenha as letras do nome da música e do aviso de scrobble com as fontes do próprio jogo.
 - `src/windows` e `src/linux`: o que muda em cada sistema.
 
 Só `font_library.cpp`, `game.cpp`, `money_hud.cpp` e `world_radio.cpp` usam endereços de memória do jogo. <br>

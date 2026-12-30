@@ -69,13 +69,19 @@ target_include_directories(font_reader SYSTEM PUBLIC ${FONT_READER})
 add_library(core STATIC
     src/account.cpp
     src/catalog.cpp
+    src/cover.cpp
+    src/cover_display.cpp
+    src/crop.cpp
     src/files.cpp
     src/font_library.cpp
+    src/gif.cpp
     src/hud_letters.cpp
+    src/image_server.cpp
     src/lastfm_api.cpp
     src/listener.cpp
     src/md5.cpp
     src/money_hud.cpp
+    src/photo.cpp
     src/play.cpp
     src/play_store.cpp
     src/png.cpp
@@ -99,11 +105,13 @@ else()
         src/linux/guard.cpp
         src/linux/https.cpp
         src/linux/line.cpp
+        src/linux/picture.cpp
         src/linux/programs.cpp
         src/linux/session_file.cpp
         src/linux/write_file.cpp
     )
     target_include_directories(core SYSTEM PUBLIC ${CMAKE_BINARY_DIR}/pengvin)
+    target_link_libraries(core PRIVATE vise::sdk_cpp)
 endif()
 
 set(LASTFM_API_KEY "$ENV{LASTFM_API_KEY}" CACHE STRING "From https://www.last.fm/api/account/create")
@@ -153,11 +161,16 @@ endif()
 enable_testing()
 add_executable(core_tests
     tests/account_test.cpp
+    tests/catalog_test.cpp
+    tests/cover_display_test.cpp
+    tests/cover_test.cpp
     tests/font_library_test.cpp
+    tests/gif_test.cpp
     tests/hud_letters_test.cpp
     tests/lastfm_api_test.cpp
     tests/listener_test.cpp
     tests/money_hud_test.cpp
+    tests/photo_test.cpp
     tests/play_store_test.cpp
     tests/play_test.cpp
     tests/png_test.cpp
@@ -179,8 +192,10 @@ else()
         tests/linux/guard_test.cpp
         tests/linux/https_test.cpp
         tests/linux/line_test.cpp
+        tests/linux/picture_test.cpp
         tests/linux/programs_test.cpp
     )
+    target_link_libraries(core_tests PRIVATE vise::sdk_cpp)
     add_dependencies(core_tests lastfm)
     target_compile_definitions(core_tests PRIVATE LASTFM_LIBRARY="$<TARGET_FILE:lastfm>")
 endif()

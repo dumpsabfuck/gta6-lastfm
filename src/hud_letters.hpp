@@ -1,10 +1,22 @@
 #pragma once
 
+#include "png.hpp"
+
 #include <cstdint>
 #include <vector>
 
-// The letters the game writes its money with. The mod has no game files, so it draws them from the player's own copy.
+// The letters the game writes with. The mod has no game files, so it draws them from the player's own copy.
 namespace lastfm {
+
+// How the game writes something, on a screen 2160 high.
+struct Lettering {
+    const char* font;
+    int32_t size;
+    int32_t outline; // 0 when it has none
+    bool has_cyrillic; // or the scripts use ours
+};
+constexpr Lettering kMoneyLettering{"pricedown", 64, 3, false};
+constexpr Lettering kNoticeLettering{"gta_art_deco_regular", 52, 0, true};
 
 struct Letter {
     uint32_t code = 0;
@@ -17,12 +29,9 @@ struct Letter {
     double advance = 0;
 };
 
-// Each letter in white, and `outline` rows further down the same letter fatter, to go behind it in black.
-struct LetterSheet {
-    uint32_t width = 0;
-    uint32_t height = 0;
+// Each letter in white. With an outline, the same letter is `outline` rows further down, fatter, to go behind it in black.
+struct LetterSheet : Image {
     uint32_t outline = 0;
-    std::vector<uint8_t> pixels; // RGBA
     std::vector<Letter> letters;
 };
 
@@ -31,6 +40,6 @@ struct LetterSheet {
 std::vector<uint8_t> read_font_library(uint64_t image_base);
 
 // Empty when the library isn't one we can read.
-LetterSheet draw_letters(const std::vector<uint8_t>& font_library);
+LetterSheet draw_letters(const std::vector<uint8_t>& font_library, const Lettering& lettering);
 
 } // namespace lastfm

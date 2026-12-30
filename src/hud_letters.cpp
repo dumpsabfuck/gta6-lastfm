@@ -11,8 +11,6 @@ namespace lastfm {
 
 namespace {
 
-constexpr int32_t kSize = 64; // as the game writes its money on a screen 2160 high
-constexpr int32_t kOutline = 3;
 constexpr int32_t kSmooth = 4; // everything is drawn this many times bigger
 constexpr int32_t kSheetWidth = 2048;
 
@@ -27,10 +25,13 @@ struct Mask {
     uint8_t at(int32_t x, int32_t y) const { return pixels[size_t(y) * width + x]; }
 };
 
-std::vector<uint32_t> wanted_codes()
+std::vector<uint32_t> wanted_codes(bool has_cyrillic)
 {
     std::vector<uint32_t> codes;
     for (uint32_t code = 0x20; code < 0x180; ++code) { // Latin letters, with and without accents
+        codes.push_back(code);
+    }
+    for (uint32_t code = 0x400; has_cyrillic && code < 0x460; ++code) {
         codes.push_back(code);
     }
     codes.insert(codes.end(), {0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2026});
@@ -58,16 +59,16 @@ Mask shrink(const Mask& big)
 }
 
 // The letter's edge, moved out by the outline. `letter` has that much room around it.
-Mask fatten(const Mask& letter)
+Mask fatten(const Mask& letter, int32_t outline)
 {
     constexpr int kSteps = 48;
-    constexpr int32_t kReach = kOutline * kSmooth;
+    const int32_t reach = outline * kSmooth;
 
     Mask fat = letter;
     for (int step = 0; step < kSteps; ++step) {
         const double angle = 2 * std::numbers::pi * step / kSteps;
-        const auto dx = static_cast<int32_t>(std::lround(kReach * std::cos(angle)));
-        const auto dy = static_cast<int32_t>(std::lround(kReach * std::sin(angle)));
+        const auto dx = static_cast<int32_t>(std::lround(reach * std::cos(angle)));
+        const auto dy = static_cast<int32_t>(std::lround(reach * std::sin(angle)));
         for (int32_t y = std::max(0, dy); y < std::min(fat.height, fat.height + dy); ++y) {
             for (int32_t x = std::max(0, dx); x < std::min(fat.width, fat.width + dx); ++x) {
                 fat.at(x, y) = std::max(fat.at(x, y), letter.at(x - dx, y - dy));
@@ -88,27 +89,30 @@ void paint(LetterSheet& sheet, const Mask& mask, int32_t left, int32_t top)
 
 } // namespace
 
-LetterSheet draw_letters(const std::vector<uint8_t>& font_library)
+LetterSheet draw_letters(const std::vector<uint8_t>& font_library, const Lettering& lettering)
 {
     vise::swf::FontRaster font;
     std::string problem;
-    if (!vise::swf::rasterize_font(font_library, "pricedown", kSize * kSmooth, wanted_codes(), font, problem) ||
+    if (!vise::swf::rasterize_font(font_library, lettering.font, lettering.size * kSmooth,
+            wanted_codes(lettering.has_cyrillic), font, problem) ||
         font.glyphs.empty()) {
         return {};
     }
 
-    LetterSheet sheet{.width = kSheetWidth};
+    const int32_t outline = lettering.outline;
+    LetterSheet sheet;
+    sheet.width = kSheetWidth;
     std::vector<Mask> masks;
     int32_t x = 0;
     int32_t y = 0;
     // All of the same height, with room for the outline, in whole pixels.
     const int32_t glyph_top = -font.ascent - vise::swf::kPad;
-    const int32_t top = floor_divide(glyph_top, kSmooth) - kOutline;
-    const int32_t bottom = -floor_divide(-(glyph_top + font.glyphs.front().h), kSmooth) + kOutline;
+    const int32_t top = floor_divide(glyph_top, kSmooth) - outline;
+    const int32_t bottom = -floor_divide(-(glyph_top + font.glyphs.front().h), kSmooth) + outline;
     const int32_t height = bottom - top;
     for (const vise::swf::GlyphBitmap& glyph : font.glyphs) {
-        const int32_t left = floor_divide(glyph.xoff, kSmooth) - kOutline;
-        const int32_t right = -floor_divide(-(glyph.xoff + glyph.w), kSmooth) + kOutline;
+        const int32_t left = floor_divide(glyph.xoff, kSmooth) - outline;
+        const int32_t right = -floor_divide(-(glyph.xoff + glyph.w), kSmooth) + outline;
         const int32_t width = right - left;
 
         Mask& mask = masks.emplace_back(width * kSmooth, height * kSmooth);
@@ -126,8 +130,11 @@ LetterSheet draw_letters(const std::vector<uint8_t>& font_library)
         x += width + 1;
     }
 
-    sheet.outline = y + height + 1;
-    sheet.height = sheet.outline * 2;
+    sheet.height = y + height + 1;
+    if (outline > 0) {
+        sheet.outline = sheet.height;
+        sheet.height *= 2;
+    }
     sheet.pixels.assign(size_t(sheet.width) * sheet.height * 4, 255);
     for (size_t alpha = 3; alpha < sheet.pixels.size(); alpha += 4) {
         sheet.pixels[alpha] = 0;
@@ -135,7 +142,9 @@ LetterSheet draw_letters(const std::vector<uint8_t>& font_library)
     for (size_t i = 0; i < masks.size(); ++i) {
         const Letter& letter = sheet.letters[i];
         paint(sheet, shrink(masks[i]), letter.x, letter.y);
-        paint(sheet, shrink(fatten(masks[i])), letter.x, letter.y + static_cast<int32_t>(sheet.outline));
+        if (outline > 0) {
+            paint(sheet, shrink(fatten(masks[i], outline)), letter.x, letter.y + static_cast<int32_t>(sheet.outline));
+        }
     }
     return sheet;
 }

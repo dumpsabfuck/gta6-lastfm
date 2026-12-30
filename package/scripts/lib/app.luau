@@ -3,6 +3,7 @@
 local Draw = require("ui_kit_draw")
 
 local Buttons = require("@/buttons")
+local HudLine = require("@/hud_line")
 local Page = require("@/app_page")
 local Screen = require("@/phone_screen")
 
@@ -19,9 +20,9 @@ local App = {}
 local function add_tile()
     has_tried_tile = true
     local icon = Draw.picture("@/assets/icon.png")
-    local id, problem = vise.gameui.phone.app_add("lastfm", "Last.fm", if icon then icon.key else GAME_ICON)
+    local id, problem = vise.gameui.phone.app_add("lastfm", "last.fm", if icon then icon.key else GAME_ICON)
     if problem == "not_supported" then -- on some launches, VISE can't put a picture of ours on the phone
-        id, problem = vise.gameui.phone.app_add("lastfm", "Last.fm", GAME_ICON)
+        id, problem = vise.gameui.phone.app_add("lastfm", "last.fm", GAME_ICON)
     end
     if type(id) == "number" then
         tile = id
@@ -40,6 +41,7 @@ local function open(state: any)
     hold_phone(true)
     Page.reset(state)
     Buttons.reset()
+    HudLine.load_letters() -- the alerts show in them
 end
 
 local function close()
@@ -54,9 +56,13 @@ local function handle_buttons(elapsed: number)
         Page.move(-1)
     elseif pressed.down then
         Page.move(1)
+    elseif pressed.left then
+        Page.slide(-1)
+    elseif pressed.right then
+        Page.slide(1)
     elseif pressed.accept then
         Page.press()
-    elseif pressed.back then
+    elseif pressed.back and not Page.back() then
         close()
     end
 end

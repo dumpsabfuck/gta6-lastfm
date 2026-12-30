@@ -10,7 +10,7 @@ namespace lastfm {
 
 struct Folders {
     std::string icon;           // the picture, the way VISE takes it for map icons
-    std::filesystem::path data; // the account and the plays that wait
+    std::filesystem::path data; // the account, the plays that wait and the covers
 };
 Folders prepare_folders();
 

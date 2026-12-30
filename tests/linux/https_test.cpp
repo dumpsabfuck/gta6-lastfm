@@ -59,6 +59,36 @@ TEST_CASE("another server only gets the address")
     CHECK(curl.input() == "url = \"https://example.com/a/b\"\n");
 }
 
+TEST_CASE("the start of a file comes with its status")
+{
+    {
+        const FakeCurl curl("printf 'a\\nb\\n206 0'");
+        const auto answer = download("example.com", "/a.gif", 1000);
+        REQUIRE(answer);
+        CHECK(answer->status == 206);
+        CHECK(answer->body == "a\nb");
+        CHECK(curl.input() == "url = \"https://example.com/a.gif\"\nrange = \"0-999\"\nmax-filesize = \"1000\"\n"
+                              "max-time = \"300\"\nwrite-out = \"\\n%{http_code} %{exitcode}\"\n");
+    }
+    {
+        const FakeCurl curl("head -c 3000000 /dev/zero; printf '\\n200 0'");
+        const auto answer = download("example.com", "/a.gif", 3'000'000);
+        REQUIRE(answer);
+        CHECK(answer->body.size() == 3'000'000);
+    }
+    {
+        const FakeCurl curl("printf '\\n200 63'"); // too long, whatever the range
+        const auto answer = download("example.com", "/a.gif", 1000);
+        REQUIRE(answer);
+        CHECK(answer->body.empty());
+    }
+    for (const char* const nothing :
+        {"printf '\\n000 6'", "printf 'half\\n206 28'", "printf half", "printf '\\n'", ""}) {
+        const FakeCurl curl(nothing);
+        CHECK_FALSE(download("example.com", "/a.gif", 1000));
+    }
+}
+
 TEST_CASE("without a network in PengVIn, curl gets one try with its own")
 {
     const FakeCurl curl("printf yes");
