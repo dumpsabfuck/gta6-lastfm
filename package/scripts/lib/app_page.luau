@@ -3,27 +3,31 @@
 
 local Draw = require("ui_kit_draw")
 
+local AlertsPreview = require("@/alerts_preview")
 local Language = require("@/language")
 local Settings = require("@/settings")
+local SongView = require("@/song_view")
 local Text = require("@/text")
 
 local RED = { 186, 0, 0, 1 }
 local LOGO_RED = { 208, 35, 43, 1 }
-local PINK = { 255, 110, 110, 1 }
 local WHITE = { 255, 255, 255, 1 }
 local GREY = { 170, 170, 176, 1 }
 local LIGHT_GREY = { 208, 208, 214, 1 }
 local DARK_GREY = { 90, 90, 96, 1 }
 local BACKGROUND = { 18, 18, 20, 1 }
+local SCREEN = { 44, 44, 49, 1 }
 local ROW = { 36, 36, 40, 1 }
 local SELECTED_ROW = { 62, 62, 68, 1 }
 
 local HEADER_HEIGHT = 120
-local BUTTONS_Y, BUTTON_HEIGHT, BUTTON_SPACING = 408, 112, 126 -- at home
+local BUTTON_HEIGHT, BUTTON_SPACING = 112, 126 -- at home
 local ROWS_Y, ROW_HEIGHT, ROW_GAP = 154, 104, 12 -- in the other screens
 local LEVELS_HEIGHT = 142 -- what the radios nearby grow while they count
+local ALERTS_HEIGHT = 530 -- the card with the preview and its switches
 local SIGN_OUT_Y, SIGN_OUT_HEIGHT = 520, 84
-local CARD_HEIGHT, CARD_SPACING, FOOT = 88, 100, 30 -- in the login, at the foot of the screen
+local CARD_HEIGHT, CARD_SPACING = 88, 100 -- in the login
+local FOOT = 30 -- below the last button, at home and in the login
 local LINE_X = 89 -- the middle of the line that goes from the song to the login
 local LOGIN_SONG_Y, STEP_HEIGHT = 156, 128
 
@@ -125,6 +129,8 @@ function Page.update(elapsed: number, state: any)
         selected = first_row()
     end
 
+    AlertsPreview.update(elapsed)
+    SongView.update(elapsed)
     local heard = if state.song and state.song.heard then state.song.heard / 100 else 0
     filled += (heard - filled) * math.min(elapsed * LINE_SPEED, 1)
 end
@@ -132,7 +138,11 @@ end
 function Page.move(by: number)
     local rows = list_rows()
     local index = table.find(rows, selected) :: number
-    selected = rows[math.clamp(index + by, 1, #rows)]
+    local to = rows[math.clamp(index + by, 1, #rows)]
+    if screen == "alerts" and to ~= selected then
+        AlertsPreview.replay(to)
+    end
+    selected = to
     confirm_until = 0
 end
 
@@ -234,11 +244,6 @@ local function hint_color(is_selected: boolean): Draw.Color
     return if is_selected then LIGHT_GREY else GREY -- grey fades on the lighter plate
 end
 
-local function write_centered(text: string, center: number, y: number, options: Text.Options)
-    local width = math.min(Text.width(text, options.size), options.room)
-    Text.write(text, center - width / 2, y, options)
-end
-
 local function draw_home_header(state: any, width: number)
     Draw.rect(0, 0, width, HEADER_HEIGHT, RED)
     local logo = Draw.picture("@/assets/icon.png")
@@ -260,37 +265,6 @@ local function draw_header(width: number)
     Draw.rect(0, 0, width, HEADER_HEIGHT, RED)
     draw_picture("back", 34, 40, 40, 40, WHITE)
     Text.write(Language.app()[screen], 92, 33, { size = 42, color = WHITE, room = width - 130 })
-end
-
-local function draw_song(state: any, width: number)
-    local texts, song = Language.app(), state.song
-    local room = width - 120
-    if not song then
-        Text.write(texts.silence, 60, 186, { size = 48, color = WHITE, room = room })
-        Text.write(texts.what_counts, 60, 256, { size = 30, color = GREY, room = room })
-        return
-    end
-
-    local is_long = Text.width(song.title, 48) > room
-    Text.write(texts.now_playing, 60, 144, { size = 26, color = GREY, room = room })
-    if is_long then
-        Text.write(song.title, 60, 187, { size = 36, color = WHITE, room = room })
-    else
-        Text.write(song.title, 60, 180, { size = 48, color = WHITE, room = room })
-    end
-    Text.write(song.artist, 60, 248, { size = 32, color = GREY, room = room })
-
-    local plays, color = texts.looking_up, GREY
-    if song.plays then
-        plays, color = Language.app_plays(song.plays), PINK
-    end
-    Text.write(plays, 60, 292, { size = 32, color = color, room = room })
-end
-
-local function draw_progress(heard: number, width: number)
-    local room = width - 120
-    Draw.rect(60, 350, room, 6, DARK_GREY)
-    Draw.rect(60, 350, room * heard / 100, 6, PINK)
 end
 
 -- By hand, because string.upper only knows the letters of English. These are the accented and the Cyrillic ones.
@@ -349,16 +323,15 @@ local function draw_button(name: string, y: number, state: any, width: number)
     Text.write(hint, 146, y + 60, { size = 26, color = hint_color(is_selected), room = room })
 end
 
-local function draw_home(state: any, width: number)
+local function draw_home(state: any, width: number, height: number)
     draw_home_header(state, width)
-    for index, name in list_rows() do
-        draw_button(name, BUTTONS_Y + (index - 1) * BUTTON_SPACING, state, width)
-    end
-    if state.song and state.song.heard then
-        draw_progress(state.song.heard, width)
+    local rows = list_rows()
+    local top = height - FOOT - BUTTON_HEIGHT - (#rows - 1) * BUTTON_SPACING
+    for index, name in rows do
+        draw_button(name, top + (index - 1) * BUTTON_SPACING, state, width)
     end
     -- The last one, because VISE drops what doesn't fit in the frame: a long song loses letters, and never a button.
-    draw_song(state, width)
+    SongView.draw(state.song, HEADER_HEIGHT, top, width)
 end
 
 local function draw_card(name: string, y: number, is_selected: boolean, width: number)
@@ -382,40 +355,10 @@ local function draw_sign_in(y: number, width: number)
     draw_card(card, y, selected == "account", width)
 end
 
--- The title in up to two lines, broken between words, and their size.
-local function split_title(title: string, room: number): ({ string }, number)
-    if Text.width(title, 48) <= room then
-        return { title }, 48
-    end
-
-    local words = string.split(title, " ")
-    local count = 1
-    while count < #words and Text.width(table.concat(words, " ", 1, count + 1), 38) <= room do
-        count += 1
-    end
-    local lines = { table.concat(words, " ", 1, count) }
-    if count < #words then
-        table.insert(lines, table.concat(words, " ", count + 1))
-    end
-    return lines, 38
-end
-
--- Four bars that move while a song plays.
-local function draw_song_disc(y: number, is_playing: boolean)
-    Draw.shape("circle", LINE_X - 30, y, 60, 60, if is_playing then RED else DARK_GREY)
-    for index = 1, 4 do
-        local height = 5
-        if is_playing then
-            height = 28 * (0.3 + 0.7 * math.abs(math.sin(now * (1.9 + index * 0.6) + index * index)))
-        end
-        Draw.rect(LINE_X - 21 + index * 7.5, if is_playing then y + 44 - height else y + 28, 4.5, height, WHITE)
-    end
-end
-
 -- Where the line of the login starts.
 local function draw_login_song(song: any, title: { string }, size: number, width: number)
     local texts, room, y = Language.app(), width - 184, LOGIN_SONG_Y
-    draw_song_disc(y + 18, song ~= nil)
+    SongView.draw_disc(LINE_X - 30, y + 18, 60, song ~= nil)
     if not song then
         Text.write(texts.silence, 134, y + 22, { size = 48, color = WHITE, room = room })
         return
@@ -456,7 +399,7 @@ local function draw_login(state: any, width: number, height: number)
     local title, size_of_title = {}, 0
     local below_song = LOGIN_SONG_Y + 82
     if state.song then
-        title, size_of_title = split_title(state.song.title, width - 184)
+        title, size_of_title = SongView.split_title(state.song.title, width - 184, 48, 38)
         below_song = LOGIN_SONG_Y + 92 + #title * 40
     end
     local gap = (bottom - below_song - STEP_HEIGHT * #STEPS) / (#STEPS + 1)
@@ -490,14 +433,21 @@ local function draw_levels(y: number, width: number)
     draw_picture("level", 70 + each * (picked - 1), y + 63, each - 10, 52, RED)
     for index, text in texts.levels do
         local color = if index == picked then WHITE else GREY
-        write_centered(text, 65 + each * (index - 0.5), y + 72, { size = 28, color = color, room = each - 16 })
+        Text.write_centered(text, 65 + each * (index - 0.5), y + 72, { size = 28, color = color, room = each - 16 })
     end
+end
+
+local function draw_switch_row(name: string, y: number, width: number)
+    local texts, room = Language.app(), width - 225
+    draw_switch(Settings.get(name :: Settings.Name), y + 29, width)
+    Text.write(texts[name], 65, y + 12, { size = 34, color = WHITE, room = room })
+    Text.write(texts[name .. "_hint"], 65, y + 55, { size = 26, color = hint_color(name == selected), room = room })
 end
 
 -- Returns where the next one goes.
 local function draw_row(name: string, y: number, width: number): number
-    local texts, is_on, is_selected = Language.app(), Settings.get(name :: Settings.Name), name == selected
-    local has_levels = name == "world_radios" and is_on
+    local is_selected = name == selected
+    local has_levels = name == "world_radios" and Settings.get("world_radios")
     local height = if has_levels then ROW_HEIGHT + LEVELS_HEIGHT else ROW_HEIGHT
     if has_levels then
         draw_plate(y, height, false, width)
@@ -505,10 +455,7 @@ local function draw_row(name: string, y: number, width: number): number
     if is_selected or not has_levels then
         draw_plate(y, ROW_HEIGHT, is_selected, width)
     end
-    draw_switch(is_on, y + 29, width)
-    local room = width - 225
-    Text.write(texts[name], 65, y + 12, { size = 34, color = WHITE, room = room })
-    Text.write(texts[name .. "_hint"], 65, y + 55, { size = 26, color = hint_color(is_selected), room = room })
+    draw_switch_row(name, y, width)
     if has_levels then
         draw_levels(y + ROW_HEIGHT, width)
     end
@@ -524,6 +471,30 @@ local function draw_switches(width: number)
     end
 end
 
+-- The player's screen in small, with the map.
+local function draw_preview(state: any, x: number, y: number, width: number, height: number)
+    draw_picture("screen", x, y, width, height, DARK_GREY)
+    draw_picture("screen", x + 5, y + 5, width - 10, height - 10, SCREEN)
+    draw_picture("map", x + 22, y + height - 94, 112, 72, DARK_GREY)
+    Draw.shape("circle", x + 71, y + height - 65, 14, 14, WHITE)
+    AlertsPreview.draw(state.song, x + width, y)
+end
+
+-- A single card: the preview, and below it the switches of what shows there.
+local function draw_alerts(state: any, width: number)
+    draw_plate(ROWS_Y, ALERTS_HEIGHT, false, width)
+    local y = ROWS_Y + ALERTS_HEIGHT - #SCREENS.alerts * ROW_HEIGHT
+    for _, name in SCREENS.alerts do
+        if name == selected then
+            draw_plate(y, ROW_HEIGHT, true, width)
+        end
+        draw_switch_row(name, y, width)
+        y += ROW_HEIGHT
+    end
+    -- The last one, as the song at home.
+    draw_preview(state, 46, ROWS_Y + 16, width - 92, 296)
+end
+
 local function draw_account(state: any, width: number)
     local texts, center = Language.app(), width / 2
     if state.photo then
@@ -531,8 +502,8 @@ local function draw_account(state: any, width: number)
     else
         draw_disc("account", center - 78, 184, 156, 88, RED)
     end
-    write_centered(state.user, center, 366, { size = 48, color = WHITE, room = 570 })
-    write_centered(texts.connected, center, 430, { size = 28, color = GREY, room = 570 })
+    Text.write_centered(state.user, center, 366, { size = 48, color = WHITE, room = 570 })
+    Text.write_centered(texts.connected, center, 430, { size = 28, color = GREY, room = 570 })
     draw_plate(SIGN_OUT_Y, SIGN_OUT_HEIGHT, true, width)
     local text = if now < confirm_until then texts.confirm_sign_out else texts.sign_out
     Text.write(text, 65, SIGN_OUT_Y + 22, { size = 34, color = WHITE, room = width - 130 })
@@ -545,6 +516,8 @@ function Page.draw(state: any)
         draw_header(width)
         if screen == "me" then
             draw_account(state, width)
+        elseif screen == "alerts" then
+            draw_alerts(state, width)
         else
             draw_switches(width)
         end
@@ -552,7 +525,7 @@ function Page.draw(state: any)
     end
 
     if is_signed_in then
-        draw_home(state, width)
+        draw_home(state, width, height)
     else
         draw_login(state, width, height)
     end

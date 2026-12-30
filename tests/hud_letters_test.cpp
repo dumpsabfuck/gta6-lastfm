@@ -29,13 +29,13 @@ std::vector<uint8_t> fake_library(uint32_t size)
 
 TEST_CASE("without a library there are no letters")
 {
-    CHECK(draw_letters({}).letters.empty());
-    CHECK(draw_letters(fake_library(600'000)).letters.empty());
+    CHECK(draw_letters({}, kMoneyLettering).letters.empty());
+    CHECK(draw_letters(fake_library(600'000), kMoneyLettering).letters.empty());
 }
 
 TEST_CASE("a letter has its outline further down in the picture")
 {
-    const LetterSheet sheet = draw_letters(kSquareFont);
+    const LetterSheet sheet = draw_letters(kSquareFont, kMoneyLettering);
     REQUIRE(sheet.letters.size() == 1);
     const Letter& letter = sheet.letters[0];
     CHECK(letter.code == 'H');
@@ -55,4 +55,28 @@ TEST_CASE("a letter has its outline further down in the picture")
     CHECK(alpha(34, -16, sheet.outline) == 255);
     CHECK(alpha(16, 2, sheet.outline) == 255);
     CHECK(alpha(-4, -16, sheet.outline) == 0);
+}
+
+TEST_CASE("a letter without an outline takes no more room than it needs")
+{
+    const LetterSheet with = draw_letters(kSquareFont, kMoneyLettering);
+    const LetterSheet without = draw_letters(kSquareFont, {"pricedown", 64, 0, false});
+    REQUIRE(without.letters.size() == 1);
+    CHECK(without.outline == 0);
+    CHECK(without.height < with.outline);
+    CHECK(without.pixels.size() == size_t(without.width) * without.height * 4);
+    CHECK(without.letters[0].advance == 32);
+    CHECK(without.letters[0].width == with.letters[0].width - 6);
+    CHECK(without.letters[0].left == with.letters[0].left + 3);
+}
+
+TEST_CASE("Cyrillic is only drawn for who wants it")
+{
+    std::vector<uint8_t> font = kSquareFont;
+    font[59] = 0x16; // the code of its letter, 0x0048, becomes 0x0416
+    font[60] = 0x04;
+    CHECK(draw_letters(font, kMoneyLettering).letters.empty());
+    const LetterSheet sheet = draw_letters(font, {"pricedown", 64, 0, true});
+    REQUIRE(sheet.letters.size() == 1);
+    CHECK(sheet.letters[0].code == 0x416);
 }

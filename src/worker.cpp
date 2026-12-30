@@ -26,7 +26,7 @@ Worker::Worker(LastfmApi api, const std::filesystem::path& data_folder, Account:
     CheckForUpdate check_for_update, GetPublic get)
     : api_(std::move(api)), store_(data_folder / "plays.json"),
       open_browser_(std::move(open_browser)), account_(api_, data_folder / "session.dat", open_browser_),
-      photo_finder_(api_, std::move(get)), log_(std::move(log))
+      photo_finder_(api_, get), cover_finder_(data_folder / "covers", std::move(get)), log_(std::move(log))
 {
     // On its own, because GitHub may take a minute to not answer, and Last.fm doesn't have to wait for it.
     std::thread([has_update = has_update_, check = std::move(check_for_update)] {
@@ -49,6 +49,12 @@ void Worker::set_playing(const std::optional<Play>& play)
 {
     const std::lock_guard lock(mutex_);
     playing_ = play;
+}
+
+void Worker::set_wants_covers(bool wants_covers)
+{
+    const std::lock_guard lock(mutex_);
+    wants_covers_ = wants_covers;
 }
 
 void Worker::sign_in()
@@ -114,10 +120,12 @@ void Worker::step(double clock)
 {
     Request request;
     std::optional<Play> playing;
+    bool wants_covers = false;
     {
         const std::lock_guard lock(mutex_);
         request = std::exchange(request_, Request::none);
         playing = playing_;
+        wants_covers = wants_covers_;
     }
 
     if (request == Request::sign_in) {
@@ -147,6 +155,8 @@ void Worker::step(double clock)
     if (scrobbler_) {
         status.user = session->user;
         status.photo = photo_finder_.step(clock, session->user);
+        const Track* track = playing ? scrobbler_->catalog().known(playing->song) : nullptr;
+        status.cover = cover_finder_.step(clock, track && wants_covers ? track->cover : "");
         status.tracks = scrobbler_->catalog().tracks();
         status.sent = scrobbler_->sent();
         status.last_sent = scrobbler_->last_sent();

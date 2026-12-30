@@ -7,7 +7,8 @@
 //   lastfm.look_around  script -> plugin   {x, y, z}: where to look for radios of the world
 //   lastfm.world_radios plugin -> script   {handles}, the answer, in hex
 //   lastfm.draw_letters script -> plugin   the script wants the game's letters
-//   lastfm.letters      plugin -> script   see `Mod::tell_letters`. There may be no answer
+//   lastfm.letters      plugin -> script   the money's, see `Mod::tell_letters`. There may be no answer
+//   lastfm.notice_letters  plugin -> script   the notices', which there may not be either
 //   lastfm.money        plugin -> script   {opacity, right, top, is_choosing, home_right, home_top}, see `MoneyHud::View`,
 //                                          and plugin_draws: whether it wants lastfm.line
 //   lastfm.line         script -> plugin   see `tell_plugin` in hud_line.luau

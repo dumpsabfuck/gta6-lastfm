@@ -1,5 +1,6 @@
 #include "catalog.hpp"
 
+#include "image_server.hpp"
 #include "song_names.hpp"
 
 #include <set>
@@ -15,6 +16,16 @@ using nlohmann::json;
 int64_t to_number(const json& value)
 {
     return value.is_string() ? std::stoll(value.get<std::string>()) : value.get<int64_t>();
+}
+
+// Whatever comes instead of a cover, the song still scrobbles.
+std::string find_cover(const json& track)
+{
+    try {
+        return find_image_hash(track.at("album").at("image"));
+    } catch (const json::exception&) { // most often, a song without an album
+        return "";
+    }
 }
 
 } // namespace
@@ -41,6 +52,7 @@ const Track* Catalog::look_up(const Song& song)
     Track track{.artist = *lead_artist, .title = written.title};
     std::set<std::string> seen;
     int64_t most_listeners = -1;
+    int64_t most_listeners_with_cover = -1;
     for (const std::string& title : possible_titles(written, *lead_artist)) {
         const Response response = api_.get("track.getInfo",
             {{"artist", *lead_artist}, {"track", title}, {"username", user_}, {"autocorrect", "1"}});
@@ -62,10 +74,15 @@ const Track* Catalog::look_up(const Song& song)
         if (track.length == 0) {
             track.length = static_cast<double>(to_number(found.at("duration"))) / 1000;
         }
-        if (const int64_t listeners = to_number(found.at("listeners")); listeners > most_listeners) {
+        const int64_t listeners = to_number(found.at("listeners"));
+        if (listeners > most_listeners) {
             most_listeners = listeners;
             track.artist = found.at("artist").at("name");
             track.title = found.at("name");
+        }
+        if (const std::string cover = find_cover(found); !cover.empty() && listeners > most_listeners_with_cover) {
+            most_listeners_with_cover = listeners;
+            track.cover = cover;
         }
     }
     return &(tracks_[song] = std::move(track));

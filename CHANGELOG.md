@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - On Windows, your Last.fm photo in the app. A GIF moves, unless it's too big.
 - Three levels for `Radios nearby`: `All`, the default, counts even the quietest ones; `Close` only the radios you hear well; `Next to you` only the ones right next to you.
 - A bar under the song that fills up until it scrobbles.
+- At home, the song is in the middle of the screen, and the buttons are at the bottom. On Windows, the album cover shows above it, and each one is downloaded only once.
+- `On-screen alerts` shows how each alert looks in the game. On Windows, in the game's own letters.
 
 ### Changed
 

@@ -67,9 +67,9 @@ Then close the game and extract the new ZIP over the old one. You won't lose you
 
 Before you connect, the app explains what Last.fm and scrobbling are. After that, it has four screens:
 
-- Home: the song that's playing, your scrobbles of it, a bar that fills up until it scrobbles and a button for each of the other screens.
+- Home: the song that's playing, your scrobbles of it, a bar that fills up until it scrobbles and a button for each of the other screens. On Windows, the album cover shows too.
 - `Scrobble`: what counts, among `Car radio`, `Headphones`, `Radios nearby` and `Pirate radio stations`.
-- `On-screen alerts`: `When a song starts` and `When it goes to last.fm`.
+- `On-screen alerts`: `When a song starts` and `When it goes to last.fm`, with a preview of how each one looks in the game.
 - `Account`: your Last.fm name and `Sign out`. On Windows, your photo shows in the app too, and a GIF moves, unless it's too big.
 
 With `Radios nearby` on, move left or right below it to pick which radios count:
@@ -80,7 +80,7 @@ With `Radios nearby` on, move left or right below it to pick which radios count:
 
 ## Uninstall
 
-On Windows, delete the `packages/lastfm` folder and `plugins/lastfm-lock.asi`. To delete your login and settings too:
+On Windows, delete the `packages/lastfm` folder and `plugins/lastfm-lock.asi`. To delete your login, settings and saved album covers too:
 
 - `scripts/.data/lastfm`
 - `scripts/.data/lastfm.json`
@@ -251,10 +251,11 @@ Every second, they tell the plugin what's playing. The plugin's code is in `src`
 - `worker.cpp`: keeps the network on its own thread, so it never freezes the game.
 - `update.cpp`: asks GitHub if there's a new version of the mod.
 - `photo.cpp`: gets your Last.fm photo and cuts it in a circle. With a GIF, it does that to every frame.
+- `cover.cpp`: downloads the album cover from Last.fm and keeps the last 300 on your PC, so it doesn't ask again.
 - `world_radio.cpp`: finds the speakers, boomboxes and cars near you.
 - `money_hud.cpp`: finds your money on the screen.
 - `font_library.cpp`: asks the game for the file with its fonts.
-- `hud_letters.cpp`: draws the letters of the song's name with the game's own font.
+- `hud_letters.cpp`: draws the letters of the song's name and of the scrobble alert with the game's own fonts.
 - `src/windows` and `src/linux`: what's different on each system.
 
 Only `font_library.cpp`, `game.cpp`, `money_hud.cpp` and `world_radio.cpp` use memory addresses from the game. <br>

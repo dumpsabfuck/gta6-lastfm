@@ -18,6 +18,7 @@ public:
         int listeners = 1;
         int plays = 0;
         int seconds = 200;
+        nlohmann::json album = nullptr; // left out when null
     };
 
     std::map<std::string, int> artists;                              // listeners, by name in upper case
@@ -127,12 +128,16 @@ private:
 
     static std::string describe(const Track& track)
     {
-        return json{{"track", {
+        json answer{{"track", {
             {"name", track.title},
             {"artist", {{"name", track.artist}}},
             {"duration", std::to_string(track.seconds * 1000)},
             {"listeners", std::to_string(track.listeners)},
             {"userplaycount", std::to_string(track.plays)},
-        }}}.dump();
+        }}};
+        if (!track.album.is_null()) {
+            answer["track"]["album"] = track.album;
+        }
+        return answer.dump();
     }
 };

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "account.hpp"
+#include "cover.hpp"
 #include "photo.hpp"
 #include "play_store.hpp"
 #include "scrobbler.hpp"
@@ -22,6 +23,7 @@ struct Status {
     AccountState account = AccountState::signed_out;
     std::string user;
     std::shared_ptr<const Photo> photo; // null while there is none to show
+    std::shared_ptr<const Cover> cover; // of the song in `set_playing`, or null while there is none to show
     std::map<Song, Track> tracks;       // every song Last.fm was asked about
     int sent = 0;                       // since the game opened
     std::optional<Track> last_sent;
@@ -38,6 +40,7 @@ public:
 
     void add(const std::vector<Play>& plays);
     void set_playing(const std::optional<Play>& play);
+    void set_wants_covers(bool wants_covers); // no cover is downloaded before this
     void sign_in();
     void sign_out();
     void open_download_page(); // right away, because the player may close the game to update
@@ -59,12 +62,14 @@ private:
     Account account_;
     std::optional<Scrobbler> scrobbler_;
     PhotoFinder photo_finder_;
+    CoverFinder cover_finder_;
     Log log_;
     // Shared with the thread that looks for the update, which goes on if the worker can't start.
     const std::shared_ptr<std::atomic<bool>> has_update_ = std::make_shared<std::atomic<bool>>(false);
 
     mutable std::mutex mutex_; // for what is below
     std::optional<Play> playing_;
+    bool wants_covers_ = false;
     Status status_;
     Request request_ = Request::none;
     bool is_stopped_ = false;

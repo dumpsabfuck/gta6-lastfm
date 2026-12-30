@@ -1,5 +1,6 @@
 #include "photo.hpp"
 
+#include "crop.hpp"
 #include "fake_lastfm.hpp"
 #include "gif_file.hpp"
 #include "png_file.hpp"

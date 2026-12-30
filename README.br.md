@@ -67,9 +67,9 @@ Depois, feche o jogo e extraia o ZIP novo por cima do antigo. Você não perde o
 
 Antes de conectar, o app explica o que é o Last.fm e o que é scrobblar. Depois, ele tem quatro telas:
 
-- Início: a música que está tocando, seus scrobbles dela, uma barra que enche até a hora do scrobble e um botão pra cada uma das outras telas.
+- Início: a música que está tocando, seus scrobbles dela, uma barra que enche até a hora do scrobble e um botão pra cada uma das outras telas. No Windows, a capa do álbum também aparece.
 - `Scrobblar`: o que conta, entre `Rádio do carro`, `Fone`, `Rádios por perto` e `Incluir rádios piratas`.
-- `Avisos na tela`: `Quando a música começa` e `Quando vai pro last.fm`.
+- `Avisos na tela`: `Quando a música começa` e `Quando vai pro last.fm`, com uma prévia de como cada um aparece no jogo.
 - `Conta`: seu nome no Last.fm e `Sair da conta`. No Windows, a sua foto também aparece no app, e um GIF se mexe, se não for grande demais.
 
 Com `Rádios por perto` ligado, mova pra esquerda ou pra direita embaixo dele pra escolher quais rádios contam:
@@ -80,7 +80,7 @@ Com `Rádios por perto` ligado, mova pra esquerda ou pra direita embaixo dele pr
 
 ## Desinstalação
 
-No Windows, apague a pasta `packages/lastfm` e o `plugins/lastfm-lock.asi`. Pra apagar também o login e as opções:
+No Windows, apague a pasta `packages/lastfm` e o `plugins/lastfm-lock.asi`. Pra apagar também o login, as opções e as capas guardadas:
 
 - `scripts/.data/lastfm`
 - `scripts/.data/lastfm.json`
@@ -251,10 +251,11 @@ A cada segundo, eles avisam o plugin do que está tocando. O código do plugin f
 - `worker.cpp`: deixa a internet numa thread separada, pra ela nunca travar o jogo.
 - `update.cpp`: pergunta ao GitHub se saiu uma versão nova do mod.
 - `photo.cpp`: busca a sua foto no Last.fm e recorta em círculo. Num GIF, faz isso com cada quadro.
+- `cover.cpp`: baixa a capa do álbum no Last.fm e guarda as últimas 300 no seu PC, pra não pedir de novo.
 - `world_radio.cpp`: acha as caixas de som, os rádios portáteis e os carros perto de você.
 - `money_hud.cpp`: acha o dinheiro na tela.
 - `font_library.cpp`: pede ao jogo o arquivo com as fontes dele.
-- `hud_letters.cpp`: desenha as letras do nome da música com a fonte do próprio jogo.
+- `hud_letters.cpp`: desenha as letras do nome da música e do aviso de scrobble com as fontes do próprio jogo.
 - `src/windows` e `src/linux`: o que muda em cada sistema.
 
 Só `font_library.cpp`, `game.cpp`, `money_hud.cpp` e `world_radio.cpp` usam endereços de memória do jogo. <br>

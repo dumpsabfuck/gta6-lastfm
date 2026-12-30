@@ -27,6 +27,7 @@ return {
         alerts = "Уведомления на экране",
         announce_songs = "Когда начинается трек",
         notify = "При отправке на last.fm",
+        sample_song = "Название трека",
         sign_in = "Подключить last.fm",
         approve_in_browser = "Подтверди на компьютере",
         approve_in_browser_hint = "Нажми, чтобы открыть снова",

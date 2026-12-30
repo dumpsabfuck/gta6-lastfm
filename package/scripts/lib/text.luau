@@ -90,4 +90,9 @@ function Text.write(text: string, x: number, y: number, options: Options)
     end
 end
 
+function Text.write_centered(text: string, center: number, y: number, options: Options)
+    local width = math.min(Text.width(text, options.size), options.room)
+    Text.write(text, center - width / 2, y, options)
+end
+
 return Text

@@ -29,6 +29,7 @@ return {
         alerts = "On-screen alerts",
         announce_songs = "When a song starts",
         notify = "When it goes to last.fm",
+        sample_song = "Song title",
         sign_in = "Connect last.fm",
         approve_in_browser = "Approve it on your computer",
         approve_in_browser_hint = "Tap again to reopen it",

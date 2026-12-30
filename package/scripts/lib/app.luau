@@ -3,6 +3,7 @@
 local Draw = require("ui_kit_draw")
 
 local Buttons = require("@/buttons")
+local HudLine = require("@/hud_line")
 local Page = require("@/app_page")
 local Screen = require("@/phone_screen")
 
@@ -36,6 +37,7 @@ local function open(state: any)
     hold_phone(true)
     Page.reset(state)
     Buttons.reset()
+    HudLine.load_letters() -- the alerts show in them
 end
 
 local function close()

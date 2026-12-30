@@ -23,7 +23,7 @@ local MAY_BE_CUT = {
     [LONG_NAME] = true,
     [LONG_SONG.artist] = true,
     [LONG_SONG.title] = true,
-    ["Right There All Along (Extended)"] = true, -- its second line in the login
+    ["Right There All Along (Extended)"] = true, -- its second line
 }
 
 local asked: { string } = {}
@@ -37,45 +37,94 @@ Draw.picture = function(path: string): any
     return { key = "picture", name = string.match(path, "([%w_-]+)%.png$") }
 end
 
-type Written = { text: string, x: number, y: number, options: Text.Options, last_piece: number }
+type Written = {
+    text: string,
+    y: number,
+    options: Text.Options,
+    left: number, -- of its letters
+    right: number,
+    last_piece: number,
+}
 local written: { Written } = {}
+local is_writing = false
+local left_of_letters, right_of_letters = 0, 0
 local write = Text.write
 Text.write = function(text: string, x: number, y: number, options: Text.Options)
+    is_writing = true
+    left_of_letters, right_of_letters = math.huge, 0
     write(text, x, y, options)
-    table.insert(written, { text = text, x = x, y = y, options = options, last_piece = Draw.count() })
+    is_writing = false
+    table.insert(written, {
+        text = text,
+        y = y,
+        options = options,
+        left = left_of_letters,
+        right = right_of_letters,
+        last_piece = Draw.count(),
+    })
 end
 
 local shapes: { number } = {} -- the last piece of each circle and of each picture
 local steps_lit = 0 -- in the login
+type Box = { x: number, y: number, width: number, height: number }
+local circles: { Box } = {}
 local shape = Draw.shape
 Draw.shape = function(kind, x, y, width, height, color)
     shape(kind, x, y, width, height, color)
+    table.insert(circles, { x = x, y = y, width = width, height = height })
     table.insert(shapes, Draw.count())
     steps_lit += if width < 30 and color[1] == 186 then 1 else 0
 end
 
 local line = { all = 0, filled = 0 } -- the heights of the line of the login
-local progress = { all = 0, filled = 0 } -- the widths of the bar at home
+local progress: { [string]: Box } = {} -- the bar at home
 local rect = Draw.rect
 Draw.rect = function(x, y, width, height, color)
     rect(x, y, width, height, color)
     if x == 87 then
         line[if color[1] == 186 then "filled" else "all"] = height
     elseif x == 60 then
-        progress[if color[1] == 255 then "filled" else "all"] = width
+        progress[if color[1] == 208 then "filled" else "all"] = { x = x, y = y, width = width, height = height }
     end
 end
 
 local pictures: { [string]: number } = {} -- how many of each
+local boxes: { [string]: Box } = {} -- where the first of each is
 local parts: { [string]: Draw.Rect } = {} -- what was drawn of each, if not all of it
+type Piece = { picture: string, x: number, y: number, width: number, height: number }
+local alerts: { [string]: { Piece } } = {} -- what was drawn of each
+local PICTURES_OF_ALERTS = {
+    hud = "announce_songs",
+    game_hud = "announce_songs",
+    icon = "notify",
+    font = "notify",
+    game_notice = "notify",
+}
 local image = Draw.image
 Draw.image = function(picture: any, x, y, width, height, color, part)
     image(picture, x, y, width, height, color, part)
+    local alert = PICTURES_OF_ALERTS[picture.name]
+    if alert and not is_writing then
+        alerts[alert] = alerts[alert] or {}
+        table.insert(alerts[alert], { picture = picture.name, x = x, y = y, width = width, height = height })
+    end
+    if is_writing then
+        left_of_letters = math.min(left_of_letters, x)
+        right_of_letters = math.max(right_of_letters, x + width)
+    end
     if picture.name ~= "font" then
+        boxes[picture.name] = boxes[picture.name] or { x = x, y = y, width = width, height = height }
         parts[picture.name] = part
         pictures[picture.name] = (pictures[picture.name] or 0) + 1
         table.insert(shapes, Draw.count())
     end
+end
+
+local alpha = 1
+local set_alpha = Draw.set_alpha
+Draw.set_alpha = function(opacity: number)
+    set_alpha(opacity)
+    alpha = opacity
 end
 
 local function speak(tag: string)
@@ -111,11 +160,13 @@ local MOVING_PHOTO = {
     columns = 4,
     rows = 2,
 }
+local COVER = { key = "0x3", name = "album" }
 local PHOTO = { large = { key = "0x1", name = "large" }, small = { key = "0x2", name = "small" } }
 
 local function draw(state: any)
     T.wait(0) -- VISE stops a script that does too much in a tick
-    written, shapes, pictures, parts = {}, {}, {}, {}
+    written, shapes, pictures, parts, alerts = {}, {}, {}, {}, {}
+    circles, boxes, progress = {}, {}, {}
     steps_lit = 0
     Draw.begin_frame(0)
     Page.draw(state)
@@ -203,6 +254,31 @@ local function check_page(state: any, what: string)
     end
 end
 
+-- Inside the screen of the preview, and one to a line.
+local function check_alerts(state: any, what: string)
+    check_page(state, what)
+    local left, top, width, height = 46, 170, Draw.width() - 92, 296
+    local bottom_of_song, top_of_notice = 0, math.huge
+    for name, pieces in alerts do
+        for _, piece in pieces do
+            local is_inside = piece.x >= left
+                and piece.x + piece.width <= left + width
+                and piece.y >= top
+                and piece.y + piece.height <= top + height
+            if not is_inside then
+                T.fail(`{what} has {name} out of the screen`)
+            end
+            if name == "notify" then
+                top_of_notice = math.min(top_of_notice, piece.y)
+            else
+                bottom_of_song = math.max(bottom_of_song, piece.y + piece.height)
+            end
+        end
+    end
+    T.equal(alerts.announce_songs ~= nil and alerts.notify ~= nil, true)
+    T.equal(bottom_of_song < top_of_notice, true)
+end
+
 T.test("everything fits, in every language, screen and state", function()
     for _, language in Language.all do
         speak(language.tags[1])
@@ -221,7 +297,10 @@ T.test("everything fits, in every language, screen and state", function()
             end
 
             local state = account("signed_in", song or nil)
-            for _, shown in { state, with_photo(state, PHOTO), with_photo(state, MOVING_PHOTO), with_update(state) } do
+            local covered = with(state, "song", if song then with(song, "cover", COVER) else nil)
+            for _, shown in
+                { state, covered, with_photo(state, PHOTO), with_photo(state, MOVING_PHOTO), with_update(state) }
+            do
                 open(shown)
                 check_page(shown, `{tag} home`)
             end
@@ -236,8 +315,13 @@ T.test("everything fits, in every language, screen and state", function()
             check_page(SIGNED_IN, `{tag} send {level}`)
         end
         Settings.set_world_level("all")
-        open_screen("alerts", SIGNED_IN)
-        check_page(SIGNED_IN, `{tag} alerts`)
+        for _, song in { LONG_SONG, false } do
+            local state = account("signed_in", song or nil)
+            open_screen("alerts", state)
+            check_alerts(state, `{tag} alerts`)
+        end
+        local sample = string.gsub(Language.app().sample_song, " ", "")
+        T.equal(#alerts.announce_songs, 2 + 2 * #Text.to_codes(sample)) -- all of it
         open_screen("me", SIGNED_IN)
         check_page(SIGNED_IN, `{tag} me`)
         Page.press()
@@ -535,13 +619,115 @@ T.test("a photo that moves takes as many pieces as one that doesn't", function()
     end
 end)
 
-T.test("the bar at home follows the song", function()
+T.test("the bar at home follows the song, between its texts and the buttons", function()
     for _, heard in { 0, 62, 100 } do
         local state = account("signed_in", with(LONG_SONG, "heard", heard))
         open(state)
         draw(state)
-        T.near(progress.filled / progress.all, heard / 100, 0.001)
+        local all, filled = progress.all, progress.filled
+        T.near(filled.width / all.width, heard / 100, 0.001)
+        T.equal(filled.x == all.x and filled.y == all.y and filled.height == all.height, true)
+        local plays = find(Language.app_plays(LONG_SONG.plays)) :: Written
+        T.equal(all.y >= plays.y + plays.options.size, true)
+        T.equal(all.y + all.height < boxes["plate-112"].y, true)
     end
+
+    local too_short = account("signed_in", with(LONG_SONG, "heard", nil)) -- it never counts
+    open(too_short)
+    draw(too_short)
+    T.equal(progress.all, nil)
+end)
+
+T.test("the cover shows when it comes, and goes with its song", function()
+    local song = { artist = "Lana Del Rey", title = "Crazy For You", plays = 51, heard = 62 }
+    local covered = account("signed_in", with(song, "cover", COVER))
+    open(account("signed_in", song))
+    draw(account("signed_in", song))
+    T.equal(pictures.album, nil)
+    local place, title_y = boxes.cover, (find(song.title) :: Written).y
+
+    Page.update(1, covered)
+    draw(covered)
+    T.equal(pictures.album, 1)
+    T.equal(parts.album, nil) -- all of it
+    T.equal(pictures.cover, nil)
+    for _, side in { "x", "y", "width", "height" } do
+        T.equal((boxes.album :: any)[side], (place :: any)[side]) -- nothing moves
+    end
+    T.equal((find(song.title) :: Written).y, title_y)
+
+    for _, state in { account("signed_in", with(song, "title", "Break Free")), SIGNED_IN } do
+        Page.update(1, state)
+        draw(state)
+        T.equal(pictures.album, nil)
+    end
+end)
+
+T.test("without a cover, the disc of the song is in the middle of its place", function()
+    for _, state in { account("signed_in", LONG_SONG), with_update(account("signed_in", LONG_SONG)) } do
+        open(state)
+        draw(state)
+        local cover, disc = boxes.cover, circles[#circles]
+        T.equal(pictures.cover, 1)
+        T.near(disc.x + disc.width / 2, cover.x + cover.width / 2, 0.001)
+        T.near(disc.y + disc.height / 2, cover.y + cover.height / 2, 0.001)
+        T.equal(disc.width < cover.width and disc.width > cover.width / 3, true)
+    end
+end)
+
+T.test("nothing at home is over anything else, in any language, with or without an update", function()
+    local short = { artist = "Lana Del Rey", title = "Crazy For You", plays = 51, heard = 62 }
+    local russian = {
+        artist = "Очень Длинное Имя Группы и Все Её Друзья",
+        title = "Название очень длинной песни про дорогу домой и дождь",
+        heard = 62,
+    }
+    local function check(state: any, what: string): number
+        open(state)
+        draw(state)
+        local song, y = state.song, 120 -- below the header
+        local function below(top: number, height: number, name: string)
+            if top < y then
+                T.fail(`{what} has {name} over what is above it`)
+            end
+            y = top + height
+        end
+
+        local cover = boxes[if song.cover then "album" else "cover"]
+        T.equal(cover.width, cover.height)
+        T.near(cover.x + cover.width / 2, Draw.width() / 2, 0.001)
+        below(cover.y, cover.height, "the cover")
+        local first = 0
+        for index, line in written do
+            if string.sub(song.title, 1, #line.text) == line.text then
+                first = index
+            end
+        end
+        for index = first, #written do -- the song goes last
+            local line = written[index]
+            below(line.y, line.options.size, `"{line.text}"`)
+            if line.left < 48 or line.right > Draw.width() - 48 then
+                T.fail(`{what} has "{line.text}" out of its place`)
+            end
+        end
+        below(progress.all.y, progress.all.height, "the bar")
+        below(boxes["plate-112"].y, 0, "a button")
+        return cover.width
+    end
+
+    for _, language in Language.all do
+        speak(language.tags[1])
+        for _, song in { short, LONG_SONG, russian } do
+            for _, cover in { COVER, false } do
+                local state = account("signed_in", with(song, "cover", cover or nil))
+                local what = `{language.tags[1]} "{song.title}"`
+                local side = check(state, what)
+                local smaller = check(with_update(state), what .. " with an update")
+                T.equal(smaller < side and smaller > 100, true)
+            end
+        end
+    end
+    speak("en")
 end)
 
 T.test("without an account there is only the login", function()
@@ -779,4 +965,118 @@ T.test("the update stays selected when the account comes and goes", function()
     Page.move(-1)
     Page.update(0.1, with_update(SIGNED_OUT))
     T.equal(press()[1], "download")
+end)
+
+local SONG = { artist = "Lana Del Rey", title = "Crazy For You", heard = 62 }
+
+T.test("the preview has each alert only while its switch is on", function()
+    local state = account("signed_in", SONG)
+    open_screen("alerts", state)
+    draw(state)
+    local whole = { announce_songs = #alerts.announce_songs, notify = #alerts.notify }
+    for index, name in { "announce_songs", "notify" } do
+        local other = if name == "notify" then "announce_songs" else "notify"
+        open_screen("alerts", state)
+        Page.move(index - 1)
+        Page.update(60, state)
+        press()
+        Page.update(0.05, state)
+        check_alerts(state, `{name} on its way out`)
+        T.equal(#alerts[name], whole[name]) -- it leaves little by little
+        T.equal(alpha, 1) -- and only it fades
+        Page.update(1, state)
+        draw(state)
+        T.equal(alerts[name], nil)
+        T.equal(#alerts[other], whole[other])
+        press()
+        Page.update(1, state)
+        draw(state)
+        T.equal(#alerts[name], whole[name])
+    end
+end)
+
+T.test("the alert of the row comes in again when it is picked", function()
+    local state = account("signed_in", SONG)
+    open_screen("alerts", state)
+    Page.move(1)
+    draw(state)
+    T.equal(alerts.notify, nil)
+    T.equal(alerts.announce_songs ~= nil, true)
+    Page.update(1, state)
+    Page.move(1) -- there is no other below
+    draw(state)
+    T.equal(alerts.notify ~= nil, true)
+end)
+
+T.test("the preview says what plays, and a sample when nothing does", function()
+    local function count(song: any): (number, number)
+        local state = account("signed_in", song)
+        open_screen("alerts", state)
+        draw(state)
+        return #alerts.announce_songs, #alerts.notify
+    end
+    local song, notice = count(SONG)
+    T.equal(song, 3 + 2 * #"CrazyForYou") -- the icon, and each letter with its outline
+    T.equal(notice, 1 + #"+LanaDelRey-CrazyForYou")
+    song, notice = count(nil)
+    T.equal(song, 2 + 2 * #"Songtitle") -- nothing was heard of it
+    T.equal(notice, 1 + #"+2scrobbles")
+end)
+
+T.test("a song too long for the preview never takes a switch with it", function()
+    local thin = string.rep("i", 200)
+    local state = account("signed_in", { artist = thin, title = thin, heard = 50 })
+    open_screen("alerts", state)
+    check_alerts(state, "a thin song")
+    local texts: any = Language.app()
+    for _, text in { texts.alerts, texts.announce_songs, texts.notify, texts.notify_hint } do
+        T.equal((find(text) :: Written).last_piece < MOST_PIECES - 200, true)
+    end
+end)
+
+T.test("the preview takes the game's letters when they come, and ours for the ones it lacks", function()
+    local state = account("signed_in", { artist = "A", title = "AЯ", heard = 50 })
+    local function pictures_of(name: string): string
+        local names = {}
+        for _, piece in alerts[name] do
+            table.insert(names, piece.picture)
+        end
+        return table.concat(names, " ")
+    end
+    open_screen("alerts", state)
+    draw(state)
+    T.equal(pictures_of("announce_songs"), "hud hud hud hud hud hud hud")
+    T.equal(pictures_of("notify"), "icon font font font font font")
+    local ours = alerts.notify
+    local icon, capital = ours[1], ours[3]
+    local off_center = capital.y + capital.height / 2 - icon.y - icon.height / 2
+    T.equal(math.abs(off_center) < 2, true)
+
+    local function letters(name: string, outline: number, left: number): any
+        return {
+            picture = { key = name, name = name },
+            width = 2048,
+            height = 512,
+            outline = outline,
+            letters = { `65 0 0 34 50 {left} -42 34` },
+        }
+    end
+    vise.events.emit("lastfm.letters", letters("game_hud", 256, 0))
+    vise.events.emit("lastfm.notice_letters", letters("game_notice", 0, 0))
+    draw(state)
+    T.equal(pictures_of("announce_songs"), "hud hud hud game_hud hud game_hud hud")
+    T.equal(pictures_of("notify"), "icon font game_notice font game_notice font")
+    T.equal(alerts.notify[6].x, ours[6].x) -- the end stays in its place
+    T.equal(alerts.notify[6].height, ours[6].height)
+
+    local before = alerts.notify[3].x
+    vise.events.emit("lastfm.notice_letters", letters("game_notice", 0, 8))
+    draw(state)
+    T.equal(math.abs(alerts.notify[3].x - before - 4) < 0.01, true)
+
+    -- Where the plugin draws the line on the HUD, VISE doesn't have its letters.
+    vise.events.emit("lastfm.money", { opacity = 0, home_right = 0, home_top = 0, plugin_draws = true })
+    draw(state)
+    T.equal(pictures_of("announce_songs"), "hud hud hud hud hud hud hud")
+    T.equal(alerts.notify[3].picture, "game_notice")
 end)

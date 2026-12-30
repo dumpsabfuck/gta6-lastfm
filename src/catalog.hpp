@@ -15,6 +15,7 @@ struct Track {
     std::string title;
     double length = 0;            // 0 when Last.fm doesn't know
     std::optional<int64_t> plays; // the player's own
+    std::string cover;            // of the album, by its hash. Empty when there is none
 };
 
 // Finds the game's songs on Last.fm, asking only once for each.

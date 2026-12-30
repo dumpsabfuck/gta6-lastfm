@@ -32,6 +32,23 @@ const char* name_of(AccountState state)
     }
 }
 
+std::string describe(const LetterSheet& sheet, const std::string& key, const std::string& name)
+{
+    json letters = json::array(); // each in a text, because VISE drops an event with more than 512 values
+    for (const Letter& letter : sheet.letters) {
+        letters.push_back(std::format("{} {} {} {} {} {} {} {}", letter.code, letter.x, letter.y, letter.width,
+            letter.height, letter.left, letter.top, letter.advance));
+    }
+    const json message = {
+        {"picture", {{"key", key}, {"name", name}}},
+        {"width", sheet.width},
+        {"height", sheet.height},
+        {"outline", sheet.outline},
+        {"letters", letters},
+    };
+    return message.dump();
+}
+
 } // namespace
 
 Mod::Mod(const vise::Host& vise_host, const Folders& folders)
@@ -39,7 +56,7 @@ Mod::Mod(const vise::Host& vise_host, const Folders& folders)
       worker_(LastfmApi(LASTFM_API_KEY, LASTFM_API_SECRET, send_https), folders.data, open_browser,
           [this](const std::string& text) { host.log(VISE_LOG_INFO, "lastfm: " + text); },
           [] { return check_for_update(LASTFM_VERSION); }, download),
-      world_radio_(game::image_base()), money_hud_(game::image_base())
+      world_radio_(game::image_base()), money_hud_(game::image_base()), cover_display_(add_picture)
 {
 }
 
@@ -99,12 +116,17 @@ void Mod::on_tick()
     if (wants_letters_ && !letters_.valid()) {
         wants_letters_ = false;
         if (letters_message_.empty()) {
-            letters_ = std::async(std::launch::async, draw_letters, read_font_library(game::image_base()));
+            letters_ = std::async(std::launch::async, [library = read_font_library(game::image_base())] {
+                return std::pair(draw_letters(library, kMoneyLettering), draw_letters(library, kNoticeLettering));
+            });
         }
     }
     tell_letters();
     if (std::exchange(wants_photo_, false)) {
         load_photo();
+    }
+    if (!cover_display_.step()) {
+        host.log(VISE_LOG_WARN, "lastfm: can't show the covers of the albums");
     }
 }
 
@@ -118,6 +140,9 @@ void Mod::on_draw_letters(const json&)
 {
     if (!letters_message_.empty()) {
         host.emit_event("lastfm.letters", letters_message_, VISE_EVENT_EMIT_DEFERRED);
+        if (!notice_letters_message_.empty()) {
+            host.emit_event("lastfm.notice_letters", notice_letters_message_, VISE_EVENT_EMIT_DEFERRED);
+        }
     } else {
         wants_letters_ = true;
     }
@@ -198,6 +223,10 @@ void Mod::tell_script()
         if (const auto heard = progress(*play, track.length)) {
             state["song"]["heard"] = static_cast<int>(std::min(*heard, 1.0) * 100);
         }
+        if (const json cover = cover_display_.show(track.cover, status.cover); !cover.is_null()) {
+            state["song"]["cover"] = cover;
+        }
+        worker_.set_wants_covers(cover_display_.is_useful());
     }
 
     std::string told = state.dump(-1, ' ', false, json::error_handler_t::replace);
@@ -266,28 +295,25 @@ void Mod::tell_letters()
         return;
     }
 
+    const auto [money, notice] = letters_.get();
     constexpr const char* kName = "lastfm_hud_letters";
-    const LetterSheet sheet = letters_.get();
-    const auto key = sheet.letters.empty() ? std::nullopt : add_letters(kName, sheet.width, sheet.height, sheet.pixels);
+    const auto key = money.letters.empty() ? std::nullopt : add_letters(kName, money.width, money.height, money.pixels);
     if (!key) {
         host.log(VISE_LOG_WARN, "lastfm: can't use the game's letters on the HUD");
         return;
     }
-
-    json letters = json::array(); // each in a text, because VISE drops an event with more than 512 values
-    for (const Letter& letter : sheet.letters) {
-        letters.push_back(std::format("{} {} {} {} {} {} {} {}", letter.code, letter.x, letter.y, letter.width,
-            letter.height, letter.left, letter.top, letter.advance));
-    }
-    const json message = {
-        {"picture", {{"key", *key}, {"name", kName}}},
-        {"width", sheet.width},
-        {"height", sheet.height},
-        {"outline", sheet.outline},
-        {"letters", letters},
-    };
-    letters_message_ = message.dump();
+    letters_message_ = describe(money, *key, kName);
     host.emit_event("lastfm.letters", letters_message_, VISE_EVENT_EMIT_DEFERRED);
+
+    // The game writes the notices itself, so these are only for the app, which has ours without them.
+    if (notice.letters.empty()) {
+        return;
+    }
+    constexpr const char* kNoticeName = "lastfm_notice_letters";
+    if (const auto notice_key = add_picture(kNoticeName, notice.width, notice.height, notice.pixels)) {
+        notice_letters_message_ = describe(notice, *notice_key, kNoticeName);
+        host.emit_event("lastfm.notice_letters", notice_letters_message_, VISE_EVENT_EMIT_DEFERRED);
+    }
 }
 
 } // namespace lastfm

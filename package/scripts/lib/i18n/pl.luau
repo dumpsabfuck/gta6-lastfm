@@ -27,6 +27,7 @@ return {
         alerts = "Alerty na ekranie",
         announce_songs = "Gdy zaczyna się utwór",
         notify = "Gdy trafia na last.fm",
+        sample_song = "Tytuł utworu",
         sign_in = "Połącz last.fm",
         approve_in_browser = "Zatwierdź na komputerze",
         approve_in_browser_hint = "Dotknij znów, by otworzyć",

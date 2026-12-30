@@ -75,6 +75,10 @@ function Language.app_plays(count: number): string
     return format_plays(for_app(), count)
 end
 
+function Language.app_scrobbles(count: number): string
+    return string.format(for_app().many_scrobbles, count)
+end
+
 function Language.plays(count: number): string
     return format_plays(current, count)
 end

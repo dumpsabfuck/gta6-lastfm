@@ -1,5 +1,6 @@
 #pragma once
 
+#include "cover_display.hpp"
 #include "hud_letters.hpp"
 #include "listener.hpp"
 #include "money_hud.hpp"
@@ -17,6 +18,7 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <utility>
 
 namespace lastfm {
 
@@ -52,13 +54,15 @@ private:
     WorldRadio world_radio_;
     MoneyHud money_hud_;
     std::optional<MoneyHud::View> last_money_;
-    bool wants_letters_ = false;       // the scripts asked for them, and `on_tick` hasn't read the font yet
-    std::future<LetterSheet> letters_; // while they are being drawn
-    std::string letters_message_;      // once they are, for when the scripts start again
+    bool wants_letters_ = false; // the scripts asked for them, and `on_tick` hasn't read the font yet
+    std::future<std::pair<LetterSheet, LetterSheet>> letters_; // the money's and the notices', while they are being drawn
+    std::string letters_message_; // once they are, for when the scripts start again
+    std::string notice_letters_message_;
     std::shared_ptr<const Photo> photo_;
     nlohmann::json photo_message_; // null until the game has the photo
     int photo_tries_ = 0;
     bool wants_photo_ = false;     // the game doesn't have it yet, and `on_tick` hasn't tried again
+    CoverDisplay cover_display_;
     std::unordered_map<uint32_t, std::string> texts_;
     uint32_t title_label_ = 0;
     uint32_t artist_label_ = 0;

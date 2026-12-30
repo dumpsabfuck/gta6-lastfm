@@ -1,15 +1,12 @@
 #pragma once
 
+#include "finder.hpp"
 #include "gif.hpp"
-#include "https.hpp"
+#include "image_server.hpp"
 #include "lastfm_api.hpp"
 #include "png.hpp"
 
-#include <cstddef>
 #include <cstdint>
-#include <functional>
-#include <future>
-#include <memory>
 #include <optional>
 #include <string>
 
@@ -26,41 +23,21 @@ struct Photo {
     uint32_t columns = 1;
     uint32_t rows = 1;
     double every = 0; // seconds of each frame
+
+    bool is_empty() const { return large.pixels.empty(); }
 };
 inline constexpr uint32_t kPhotoMargin = 1; // pixels, only in a photo that moves
-
-// `download` in https.hpp.
-using GetPublic =
-    std::function<std::optional<Download>(const std::string& host, const std::string& path, std::size_t most)>;
 
 // Nothing when there was no answer, and asking later may work.
 std::optional<Photo> find_photo(const LastfmApi& api, const GetPublic& get, const std::string& user);
 
-// The middle of the picture, in a circle `side` pixels wide.
-Image cut_circle(const Image& image, uint32_t side);
-
 // The frames in circles, in the two sizes.
 Photo arrange(const Animation& animation);
 
-// Looks for the photo of each account on a thread of its own, so that nothing waits for it.
-class PhotoFinder {
+// Looks for the photo of who is signed in.
+class PhotoFinder : public Finder<Photo> {
 public:
     PhotoFinder(LastfmApi api, GetPublic get);
-
-    // The photo of who is signed in now, or null while there is none to show.
-    std::shared_ptr<const Photo> step(double clock, const std::string& user);
-
-private:
-    void start();
-
-    LastfmApi api_;
-    GetPublic get_;
-    std::string user_;
-    std::future<std::optional<Photo>> search_;
-    std::shared_ptr<const Photo> photo_;
-    bool is_over_ = true; // there is nothing else to ask about `user_`
-    double next_try_ = 0;
-    double delay_ = 0;
 };
 
 } // namespace lastfm

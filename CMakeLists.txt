@@ -69,10 +69,14 @@ target_include_directories(font_reader SYSTEM PUBLIC ${FONT_READER})
 add_library(core STATIC
     src/account.cpp
     src/catalog.cpp
+    src/cover.cpp
+    src/cover_display.cpp
+    src/crop.cpp
     src/files.cpp
     src/font_library.cpp
     src/gif.cpp
     src/hud_letters.cpp
+    src/image_server.cpp
     src/lastfm_api.cpp
     src/listener.cpp
     src/md5.cpp
@@ -157,6 +161,9 @@ endif()
 enable_testing()
 add_executable(core_tests
     tests/account_test.cpp
+    tests/catalog_test.cpp
+    tests/cover_display_test.cpp
+    tests/cover_test.cpp
     tests/font_library_test.cpp
     tests/gif_test.cpp
     tests/hud_letters_test.cpp
