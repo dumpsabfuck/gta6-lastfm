@@ -2,6 +2,12 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- The app no longer goes missing from the phone on some launches. When VISE can't show its icon, it shows with one of the game's.
+
 ## [1.4.0] - 2026-12-26
 
 ### Added
