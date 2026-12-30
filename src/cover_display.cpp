@@ -41,7 +41,7 @@ bool CoverDisplay::step()
     static const Image kTrial{1, 1, {0, 0, 0, 0}};
     const Image& image = waiting_ ? waiting_->image : kTrial;
     Place& place = places_[1 - last_shown_];
-    const auto key = add_picture_(place.name, image.width, image.height, image.pixels);
+    const auto key = add_picture_(place.name, image);
     if (!key) {
         return key.error() != PictureProblem::refused || ++refusals_ < kMostRefusals;
     }

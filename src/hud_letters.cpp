@@ -100,7 +100,8 @@ LetterSheet draw_letters(const std::vector<uint8_t>& font_library, const Letteri
     }
 
     const int32_t outline = lettering.outline;
-    LetterSheet sheet{.width = kSheetWidth};
+    LetterSheet sheet;
+    sheet.width = kSheetWidth;
     std::vector<Mask> masks;
     int32_t x = 0;
     int32_t y = 0;

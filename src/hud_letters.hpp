@@ -1,5 +1,7 @@
 #pragma once
 
+#include "png.hpp"
+
 #include <cstdint>
 #include <vector>
 
@@ -28,11 +30,8 @@ struct Letter {
 };
 
 // Each letter in white. With an outline, the same letter is `outline` rows further down, fatter, to go behind it in black.
-struct LetterSheet {
-    uint32_t width = 0;
-    uint32_t height = 0;
+struct LetterSheet : Image {
     uint32_t outline = 0;
-    std::vector<uint8_t> pixels; // RGBA
     std::vector<Letter> letters;
 };
 

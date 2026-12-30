@@ -1,6 +1,5 @@
 #pragma once
 
-#include "finder.hpp"
 #include "gif.hpp"
 #include "image_server.hpp"
 #include "lastfm_api.hpp"
@@ -33,11 +32,5 @@ std::optional<Photo> find_photo(const LastfmApi& api, const GetPublic& get, cons
 
 // The frames in circles, in the two sizes.
 Photo arrange(const Animation& animation);
-
-// Looks for the photo of who is signed in.
-class PhotoFinder : public Finder<Photo> {
-public:
-    PhotoFinder(LastfmApi api, GetPublic get);
-};
 
 } // namespace lastfm

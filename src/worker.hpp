@@ -2,6 +2,7 @@
 
 #include "account.hpp"
 #include "cover.hpp"
+#include "finder.hpp"
 #include "photo.hpp"
 #include "play_store.hpp"
 #include "scrobbler.hpp"
@@ -61,8 +62,8 @@ private:
     Account::OpenBrowser open_browser_;
     Account account_;
     std::optional<Scrobbler> scrobbler_;
-    PhotoFinder photo_finder_;
-    CoverFinder cover_finder_;
+    Finder<Photo> photo_finder_; // by the name of who is signed in
+    Finder<Cover> cover_finder_; // by its hash
     Log log_;
     // Shared with the thread that looks for the update, which goes on if the worker can't start.
     const std::shared_ptr<std::atomic<bool>> has_update_ = std::make_shared<std::atomic<bool>>(false);

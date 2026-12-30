@@ -7,12 +7,10 @@
 
 #include <array>
 #include <cstddef>
-#include <cstdint>
 #include <expected>
 #include <functional>
 #include <memory>
 #include <string>
-#include <vector>
 
 namespace lastfm {
 
@@ -21,8 +19,7 @@ namespace lastfm {
 class CoverDisplay {
 public:
     // `add_picture` in picture.hpp.
-    using AddPicture = std::function<std::expected<std::string, PictureProblem>(
-        const std::string& name, uint32_t width, uint32_t height, const std::vector<uint8_t>& pixels)>;
+    using AddPicture = std::function<std::expected<std::string, PictureProblem>(const std::string& name, const Image& image)>;
 
     explicit CoverDisplay(AddPicture add_picture);
 

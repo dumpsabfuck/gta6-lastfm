@@ -26,7 +26,10 @@ Worker::Worker(LastfmApi api, const std::filesystem::path& data_folder, Account:
     CheckForUpdate check_for_update, GetPublic get)
     : api_(std::move(api)), store_(data_folder / "plays.json"),
       open_browser_(std::move(open_browser)), account_(api_, data_folder / "session.dat", open_browser_),
-      photo_finder_(api_, get), cover_finder_(data_folder / "covers", std::move(get)), log_(std::move(log))
+      photo_finder_([api = api_, get](const std::string& user) { return find_photo(api, get, user); }),
+      cover_finder_([store = std::make_shared<CoverStore>(data_folder / "covers", std::move(get))](
+                        const std::string& hash) { return store->find(hash); }),
+      log_(std::move(log))
 {
     // On its own, because GitHub may take a minute to not answer, and Last.fm doesn't have to wait for it.
     std::thread([has_update = has_update_, check = std::move(check_for_update)] {

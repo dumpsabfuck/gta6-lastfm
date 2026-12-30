@@ -1,6 +1,5 @@
 #pragma once
 
-#include "finder.hpp"
 #include "image_server.hpp"
 #include "png.hpp"
 
@@ -38,12 +37,6 @@ private:
     std::filesystem::path folder_;
     GetPublic get_;
     std::set<std::string> missing_; // Last.fm has no picture for these
-};
-
-// Looks for the cover of the song that is playing, by its hash.
-class CoverFinder : public Finder<Cover> {
-public:
-    CoverFinder(std::filesystem::path folder, GetPublic get);
 };
 
 } // namespace lastfm

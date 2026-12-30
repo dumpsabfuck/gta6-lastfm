@@ -138,13 +138,13 @@ void Mod::on_refresh(const json&)
 
 void Mod::on_draw_letters(const json&)
 {
-    if (!letters_message_.empty()) {
-        host.emit_event("lastfm.letters", letters_message_, VISE_EVENT_EMIT_DEFERRED);
-        if (!notice_letters_message_.empty()) {
-            host.emit_event("lastfm.notice_letters", notice_letters_message_, VISE_EVENT_EMIT_DEFERRED);
-        }
-    } else {
+    if (letters_message_.empty()) {
         wants_letters_ = true;
+        return;
+    }
+    host.emit_event("lastfm.letters", letters_message_, VISE_EVENT_EMIT_DEFERRED);
+    if (!notice_letters_message_.empty()) {
+        host.emit_event("lastfm.notice_letters", notice_letters_message_, VISE_EVENT_EMIT_DEFERRED);
     }
 }
 
@@ -237,13 +237,10 @@ void Mod::tell_script()
 
 void Mod::load_photo()
 {
-    const auto load = [](const std::string& name, const Image& image) { // takes the place of the last account's
-        return add_picture(name, image.width, image.height, image.pixels);
-    };
-    const std::string large = "lastfm_photo";
+    const std::string large = "lastfm_photo"; // each takes the place of the last account's
     const std::string small = "lastfm_photo_small";
-    const auto large_key = load(large, photo_->large);
-    const auto small_key = large_key ? load(small, photo_->small) : large_key;
+    const auto large_key = add_picture(large, photo_->large);
+    const auto small_key = large_key ? add_picture(small, photo_->small) : large_key;
     if (!small_key) {
         if (small_key.error() == PictureProblem::refused && ++photo_tries_ == kMostPhotoTries) {
             host.log(VISE_LOG_WARN, "lastfm: can't show the player's photo");
@@ -297,23 +294,21 @@ void Mod::tell_letters()
 
     const auto [money, notice] = letters_.get();
     constexpr const char* kName = "lastfm_hud_letters";
-    const auto key = money.letters.empty() ? std::nullopt : add_letters(kName, money.width, money.height, money.pixels);
+    const auto key = money.letters.empty() ? std::nullopt : add_letters(kName, money);
     if (!key) {
         host.log(VISE_LOG_WARN, "lastfm: can't use the game's letters on the HUD");
         return;
     }
     letters_message_ = describe(money, *key, kName);
-    host.emit_event("lastfm.letters", letters_message_, VISE_EVENT_EMIT_DEFERRED);
 
     // The game writes the notices itself, so these are only for the app, which has ours without them.
-    if (notice.letters.empty()) {
-        return;
-    }
     constexpr const char* kNoticeName = "lastfm_notice_letters";
-    if (const auto notice_key = add_picture(kNoticeName, notice.width, notice.height, notice.pixels)) {
-        notice_letters_message_ = describe(notice, *notice_key, kNoticeName);
-        host.emit_event("lastfm.notice_letters", notice_letters_message_, VISE_EVENT_EMIT_DEFERRED);
+    if (!notice.letters.empty()) {
+        if (const auto notice_key = add_picture(kNoticeName, notice)) {
+            notice_letters_message_ = describe(notice, *notice_key, kNoticeName);
+        }
     }
+    on_draw_letters({}); // the scripts are still waiting
 }
 
 } // namespace lastfm

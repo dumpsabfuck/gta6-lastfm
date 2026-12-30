@@ -2,6 +2,7 @@
 
 #include "crop.hpp"
 #include "files.hpp"
+#include "finder.hpp"
 #include "png_file.hpp"
 #include "temporary_folder.hpp"
 
@@ -57,9 +58,14 @@ struct Covers {
 
     // As in another launch of the game.
     std::optional<Cover> find(const std::string& hash = kHash) { return CoverStore(folder, get()).find(hash); }
+    Finder<Cover> finder()
+    {
+        return Finder<Cover>([store = std::make_shared<CoverStore>(folder, get())](
+                                 const std::string& hash) { return store->find(hash); });
+    }
 };
 
-std::shared_ptr<const Cover> look(CoverFinder& finder, double clock, const std::string& hash)
+std::shared_ptr<const Cover> look(Finder<Cover>& finder, double clock, const std::string& hash)
 {
     std::shared_ptr<const Cover> cover;
     for (int i = 0; i < 50 && !cover; ++i) {
@@ -182,7 +188,7 @@ TEST_CASE("a slow download doesn't hold a cover that is on the disk")
     Covers covers;
     const std::string kept = "00112233445566778899aabbccddeeff";
     REQUIRE(covers.find(kept));
-    CoverFinder finder(covers.folder, covers.get());
+    Finder<Cover> finder = covers.finder();
     {
         const std::lock_guard hold(covers.mutex);
         CHECK_FALSE(look(finder, 0, kHash));
@@ -204,7 +210,7 @@ TEST_CASE("a cover shows even when it can't be kept")
 TEST_CASE("a cover without an answer is asked for again, longer and longer after")
 {
     Covers covers;
-    CoverFinder finder(covers.folder, covers.get());
+    Finder<Cover> finder = covers.finder();
     covers.answer.reset();
     CHECK_FALSE(look(finder, 100, kHash));
     CHECK_FALSE(look(finder, 159, kHash));
@@ -226,7 +232,7 @@ TEST_CASE("a cover without an answer is asked for again, longer and longer after
 TEST_CASE("a cover that doesn't exist isn't asked for again, not even when its song comes back")
 {
     Covers covers;
-    CoverFinder finder(covers.folder, covers.get());
+    Finder<Cover> finder = covers.finder();
     covers.answer = Download{404, "no"};
     CHECK_FALSE(look(finder, 0, kHash));
     CHECK_FALSE(look(finder, 100'000, kHash));
@@ -239,7 +245,7 @@ TEST_CASE("a cover that doesn't exist isn't asked for again, not even when its s
 TEST_CASE("the cover of the song before never comes for the next, and isn't downloaded twice")
 {
     Covers covers;
-    CoverFinder finder(covers.folder, covers.get());
+    Finder<Cover> finder = covers.finder();
     {
         const std::lock_guard hold(covers.mutex);
         CHECK_FALSE(look(finder, 0, kHash));

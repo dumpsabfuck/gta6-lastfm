@@ -15,14 +15,14 @@ struct Game {
     std::map<std::string, uint8_t> pictures; // the first byte of each
     std::optional<PictureProblem> problem;
     int tries = 0;
-    CoverDisplay display{[this](const std::string& name, uint32_t width, uint32_t height,
-                             const std::vector<uint8_t>& pixels) -> std::expected<std::string, PictureProblem> {
+    CoverDisplay display{[this](const std::string& name,
+                             const Image& image) -> std::expected<std::string, PictureProblem> {
         ++tries;
-        CHECK(pixels.size() == size_t{width} * height * 4);
+        CHECK(image.pixels.size() == size_t{image.width} * image.height * 4);
         if (problem) {
             return std::unexpected(*problem);
         }
-        pictures[name] = pixels[0];
+        pictures[name] = image.pixels[0];
         return "key of " + name;
     }};
 

@@ -87,7 +87,7 @@ TEST_CASE("the line stays on the screen between the frames of the scripts, and n
     REQUIRE(draw().size() == 1); // the game's letters aren't there yet
     CHECK(canvases[drawn[0].canvas].width == 2048);
 
-    CHECK(add_letters("letters", 200, 400, std::vector<uint8_t>(200 * 400 * 4)));
+    CHECK(add_letters("letters", {200, 400, std::vector<uint8_t>(200 * 400 * 4)}));
     failures = 1;
     CHECK(draw().size() == 1);
     REQUIRE(draw().size() == 2);

@@ -8,8 +8,7 @@
 
 namespace lastfm {
 
-std::expected<std::string, PictureProblem> add_picture(const std::string& name, uint32_t width, uint32_t height,
-    const std::vector<uint8_t>& pixels)
+std::expected<std::string, PictureProblem> add_picture(const std::string& name, const Image& image)
 {
     using GetApi = int VISE_CALL(void* api, uint32_t size);
     const auto get_api = reinterpret_cast<GetApi*>(
@@ -20,8 +19,8 @@ std::expected<std::string, PictureProblem> add_picture(const std::string& name, 
     if (!get_api(&api, sizeof api)) {
         return std::unexpected(PictureProblem::not_ready);
     }
-    const vise_status_t status =
-        api.picture_rgba(api.ctx, name.c_str(), width, height, pixels.data(), pixels.size(), &key);
+    const vise_status_t status = api.picture_rgba(
+        api.ctx, name.c_str(), image.width, image.height, image.pixels.data(), image.pixels.size(), &key);
     if (status != VISE_OK) {
         return std::unexpected(status == VISE_ERR_UNAVAILABLE ? PictureProblem::not_ready : PictureProblem::refused);
     }

@@ -158,12 +158,11 @@ void show_line(const nlohmann::json& message)
 }
 
 // VISE doesn't need to have them. The key only says that it worked.
-std::optional<std::string> add_letters(const std::string& name, uint32_t width, uint32_t height,
-    const std::vector<uint8_t>& pixels)
+std::optional<std::string> add_letters(const std::string& name, const Image& image)
 {
-    Image image{width, height, pixels}; // copied before the lock, which the drawing waits for
+    Image copy = image; // before the lock, which the drawing waits for
     const std::lock_guard lock(mutex);
-    set_image(game_letters, std::move(image));
+    set_image(game_letters, std::move(copy));
     return name;
 }
 

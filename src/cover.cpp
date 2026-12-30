@@ -110,10 +110,4 @@ void CoverStore::keep(const std::string& hash, const std::string& file) const
     }
 }
 
-CoverFinder::CoverFinder(fs::path folder, GetPublic get)
-    : Finder([store = std::make_shared<CoverStore>(std::move(folder), std::move(get))](
-                 const std::string& hash) { return store->find(hash); })
-{
-}
-
 } // namespace lastfm

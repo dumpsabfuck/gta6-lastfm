@@ -59,9 +59,9 @@ vise_status_t take_picture(void*, const char* name, uint32_t width, uint32_t hei
 TEST_CASE("a picture goes to VISE once it says where it takes them")
 {
     pengvin.events = {0, subscribe, nullptr, emit};
-    const std::vector<uint8_t> pixels(2 * 3 * 4);
+    const Image picture{2, 3, std::vector<uint8_t>(2 * 3 * 4)};
     const auto problem = [&] {
-        const auto key = add_picture("photo", 2, 3, pixels);
+        const auto key = add_picture("photo", picture);
         REQUIRE_FALSE(key);
         return key.error();
     };
@@ -83,7 +83,7 @@ TEST_CASE("a picture goes to VISE once it says where it takes them")
     result = VISE_ERR_INTERNAL;
     CHECK(problem() == PictureProblem::refused);
     result = VISE_OK;
-    CHECK(add_picture("photo", 2, 3, pixels) == "0x00000000000000AB");
+    CHECK(add_picture("photo", picture) == "0x00000000000000AB");
     CHECK(added == "photo 2x3 24");
     CHECK(subscriptions == 1);
     pengvin.events = {};

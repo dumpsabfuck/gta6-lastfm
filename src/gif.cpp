@@ -193,7 +193,7 @@ size_t unpack(std::span<const uint8_t> packed, int smallest, std::span<uint8_t> 
             before[next] = static_cast<uint16_t>(*previous);
             lengths[next] = static_cast<uint16_t>(lengths[*previous] + 1);
             firsts[next] = firsts[*previous];
-            lasts[next] = firsts[code == next ? *previous : code];
+            lasts[next] = firsts[code];
             ++next;
         }
         if (next == 1u << bits && bits < kMostBits) {

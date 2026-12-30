@@ -133,10 +133,4 @@ Photo arrange(const Animation& animation)
     };
 }
 
-PhotoFinder::PhotoFinder(LastfmApi api, GetPublic get)
-    : Finder([api = std::move(api), get = std::move(get)](
-                 const std::string& user) { return find_photo(api, get, user); })
-{
-}
-
 } // namespace lastfm

@@ -1,11 +1,11 @@
 #pragma once
 
+#include "png.hpp"
+
 #include <nlohmann/json.hpp>
 
-#include <cstdint>
 #include <optional>
 #include <string>
-#include <vector>
 
 namespace lastfm {
 
@@ -16,7 +16,6 @@ bool plugin_draws_line();
 void show_line(const nlohmann::json& message);
 
 // `add_picture` for the game's letters, which only whoever draws the song needs to have.
-std::optional<std::string> add_letters(const std::string& name, uint32_t width, uint32_t height,
-    const std::vector<uint8_t>& pixels);
+std::optional<std::string> add_letters(const std::string& name, const Image& image);
 
 } // namespace lastfm
