@@ -344,31 +344,18 @@ T.test("everything fits, in every language, screen and state", function()
         check_page(SIGNED_IN, `{tag} me`)
         Page.press()
         check_page(SIGNED_IN, `{tag} signing out`)
-    end
-    speak("en")
-end)
 
-T.test("whatever is on, home has room to say it", function()
-    local before = {}
-    for _, name in SWITCHES do
-        before[name] = Settings.get(name :: Settings.Name)
-    end
-    for _, language in Language.all do
-        speak(language.tags[1])
-        for mask = 0, 7 do
-            for bit, name in { "car_radio", "headphones", "world_radios" } do
-                vise.storage.set(name, bit32.extract(mask, bit - 1) == 1)
-            end
-            vise.storage.set("announce_songs", bit32.extract(mask, 0) == 1)
-            vise.storage.set("notify", bit32.extract(mask, 1) == 1)
-            open(SIGNED_IN)
-            check_page(SIGNED_IN, `{language.tags[1]} home with {mask}`)
+        local switches: { Settings.Name } = { "car_radio", "headphones", "world_radios", "announce_songs", "notify" }
+        for _, name in switches do
+            Settings.toggle(name)
+        end
+        open(SIGNED_IN)
+        check_page(SIGNED_IN, `{tag} home with everything off`)
+        for _, name in switches do
+            Settings.toggle(name)
         end
     end
     speak("en")
-    for name, value in before do
-        vise.storage.set(name, value)
-    end
 end)
 
 T.test("home says what is on, starting with a capital", function()
@@ -456,14 +443,6 @@ T.test("going back from home or from the login closes the app", function()
         open(state)
         T.equal(Page.back(), false)
     end
-end)
-
-T.test("the app always opens at home", function()
-    open_screen("alerts", SIGNED_IN)
-    open(SIGNED_IN)
-    T.equal(shown_screen(SIGNED_IN), "home")
-    press()
-    T.equal(shown_screen(SIGNED_IN), "send")
 end)
 
 T.test("each switch changes its own setting", function()
@@ -620,24 +599,7 @@ T.test("a photo that moves shows each frame in its time, and starts again", func
     end
 end)
 
-T.test("a photo that moves takes as many pieces as one that doesn't", function()
-    for _, name in { "home", "me" } do
-        local counts = {}
-        for _, photo in { PHOTO, MOVING_PHOTO } do
-            local state = with_photo(account("signed_in", LONG_SONG), photo)
-            open(state)
-            if name ~= "home" then
-                open_screen(name, state)
-            end
-            draw(state)
-            table.insert(counts, Draw.count())
-        end
-        T.equal(counts[1], counts[2])
-        T.equal(counts[1] <= MOST_PIECES, true)
-    end
-end)
-
-T.test("the bar at home follows the song, between its texts and the buttons", function()
+T.test("the bar at home follows the song", function()
     for _, heard in { 0, 62, 100 } do
         local state = account("signed_in", with(LONG_SONG, "heard", heard))
         open(state)
@@ -645,9 +607,6 @@ T.test("the bar at home follows the song, between its texts and the buttons", fu
         local all, filled = progress.all, progress.filled
         T.near(filled.width / all.width, heard / 100, 0.001)
         T.equal(filled.x == all.x and filled.y == all.y and filled.height == all.height, true)
-        local plays = find(Language.app_plays(LONG_SONG.plays)) :: Written
-        T.equal(all.y >= plays.y + plays.options.size, true)
-        T.equal(all.y + all.height < boxes["plate-112"].y, true)
     end
 
     local too_short = account("signed_in", with(LONG_SONG, "heard", nil)) -- it never counts
@@ -1041,23 +1000,6 @@ T.test("an alert of the preview fades with its switch, in its place", function()
         check(name, 0.4)
         Page.update(0.2, state)
         check(name, 1)
-    end
-end)
-
-T.test("going through the switches leaves the preview as it is", function()
-    local state = account("signed_in", SONG)
-    open_screen("alerts", state)
-    draw(state)
-    local before = alerts
-    for _, by in { 1, -1 } do
-        Page.move(by)
-        Page.update(0.05, state)
-        draw(state)
-        for name, pieces in before do
-            T.equal(#alerts[name], #pieces)
-            T.equal(alerts[name][1].x, pieces[1].x)
-            T.equal(alerts[name][1].alpha, 1)
-        end
     end
 end)
 

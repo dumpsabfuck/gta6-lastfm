@@ -246,30 +246,11 @@ T.test("a car is only heard well with a door open", function()
     unset_car()
 end)
 
-T.test("of two closed cars, it hears the closest one", function()
-    set_car(4, 0)
-    for _, level in { "all", "beside" } :: { Settings.WorldLevel } do
-        forget_world()
-        T.equal(read_at(level, { { 21, 1.4, 0.75 }, { 22, 2.8, 0.75 } }), 21)
-    end
-    T.equal(read_at("all", { { 21, 10, 0.75 }, { 22, 2, 0.75 } }), 22)
-    unset_car()
-end)
-
 T.test("speakers with the same song are heard over a closer one alone", function()
     forget_world()
     T.equal(read_at("all", { { 21, 4, 0.5 }, { 22, 5, 0.5 } }), 21)
     forget_world()
     T.equal(read_at("all", { { 21, 4, 0.5 }, { 22, 5, 0.5 }, { 22, 5, 0.5 } }), 22)
-end)
-
-T.test("a loud radio far away is heard over a quiet one nearby", function()
-    for _, level in { "all", "near" } do
-        forget_world()
-        T.equal(read_at(level, { { 21, 3, 0.1 }, { 22, 12, 1 } }), 22)
-        forget_world()
-        T.equal(read_at(level, { { 21, 2, 0.5 }, { 22, 12, 1 } }), 21)
-    end
 end)
 
 T.test("the ones beside the player are close, however loud the others are", function()

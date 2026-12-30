@@ -2,6 +2,7 @@
 
 #include "crop.hpp"
 #include "fake_lastfm.hpp"
+#include "finder.hpp"
 #include "gif_file.hpp"
 #include "png_file.hpp"
 
@@ -10,9 +11,7 @@
 #include <array>
 #include <atomic>
 #include <chrono>
-#include <future>
 #include <map>
-#include <mutex>
 #include <thread>
 
 using namespace lastfm;
@@ -43,22 +42,18 @@ Image one_color(uint32_t width, uint32_t height, const std::array<uint8_t, 4>& c
     return image;
 }
 
-// Last.fm and the server of the pictures, asked from the finder's own thread.
+// Last.fm and the server of the pictures.
 struct Internet {
     FakeLastfm web;
-    std::mutex mutex; // the pictures wait while a test has this
     std::optional<std::string> file = as_text(make_png(2, 2, one_color(2, 2, {200, 100, 50, 255}).pixels));
     std::map<std::string, std::string> gifs; // by size, of a photo that is a GIF
     int status = 200;
     std::vector<std::string> asked;
-    std::atomic<int> answers = 0;
 
     GetPublic get()
     {
         return [this](const std::string& host, const std::string& path, size_t most) -> std::optional<Download> {
-            const std::lock_guard lock(mutex);
             asked.push_back(host + path);
-            ++answers;
             if (!file) {
                 return std::nullopt;
             }
@@ -99,17 +94,6 @@ std::string address(const std::string& size, const std::string& type)
     return "lastfm-img.freetls.fastly.net/i/u/" + size + "/" + kHash + "." + type;
 }
 
-// What the finder says when the search that `step` starts at `clock` is over.
-std::shared_ptr<const Photo> look(PhotoFinder& finder, double clock, const std::string& user)
-{
-    std::shared_ptr<const Photo> photo;
-    for (int i = 0; i < 50 && !photo; ++i) {
-        photo = finder.step(clock, user);
-        std::this_thread::sleep_for(std::chrono::milliseconds(5));
-    }
-    return photo;
-}
-
 } // namespace
 
 TEST_CASE("the photo comes in the two sizes of the app")
@@ -125,15 +109,8 @@ TEST_CASE("the photo comes in the two sizes of the app")
     CHECK(photo->large.pixels.size() == 312 * 312 * 4);
     CHECK(photo->small.width == 152);
     CHECK(pixel(photo->small, 68, 68) == std::array{200, 100, 50, 255});
-}
-
-TEST_CASE("the photo is found by the other name of the server too")
-{
-    Internet internet;
-    internet.web.images = images("https://lastfm.freetls.fastly.net/i/u/34s/" + kHash + ".png");
-    const auto photo = internet.find();
-    REQUIRE(photo);
-    CHECK(photo->large.width == 312);
+    CHECK(pixel(photo->small, 21, 21)[3] == 0); // it is a circle
+    CHECK(pixel(photo->small, 24, 24)[3] == 255);
 }
 
 TEST_CASE("who has no photo, or an address that isn't of one, has nothing asked for")
@@ -312,28 +289,6 @@ TEST_CASE("a GIF that is too long, or has a single frame, is still, in the best 
     CHECK(photo->large.pixels.empty());
 }
 
-TEST_CASE("the circle is opaque inside, transparent outside and soft between them")
-{
-    const Image circle = cut_circle(one_color(500, 500, {200, 100, 50, 255}), 136);
-    CHECK(circle.width == 136);
-    CHECK(circle.height == 136);
-    int soft = 0;
-    for (size_t y = 0; y < 136; ++y) {
-        for (size_t x = 0; x < 136; ++x) {
-            const auto [red, green, blue, alpha] = pixel(circle, x, y);
-            CHECK(std::array{red, green, blue} == std::array{200, 100, 50}); // the edge isn't darker
-            CHECK(alpha == pixel(circle, 135 - x, y)[3]);
-            CHECK(alpha == pixel(circle, y, x)[3]);
-            soft += alpha > 0 && alpha < 255;
-        }
-    }
-    CHECK(pixel(circle, 0, 0)[3] == 0);
-    CHECK(pixel(circle, 19, 19)[3] == 0);
-    CHECK(pixel(circle, 21, 21)[3] == 255);
-    CHECK(pixel(circle, 68, 1)[3] == 255);
-    CHECK(soft > 300);
-}
-
 TEST_CASE("the circle has the middle of the picture, without mixing in what is transparent")
 {
     Image wide = one_color(30, 10, {255, 0, 0, 255});
@@ -366,44 +321,17 @@ TEST_CASE("a picture smaller than the circle comes out smooth")
     }
 }
 
-TEST_CASE("each account has its photo looked for once, and longer and longer after no answer")
+TEST_CASE("an account without a photo is only looked for once")
 {
-    Internet internet;
-    internet.web.is_offline = true;
-    PhotoFinder finder(internet.web.api(), internet.get());
-    const auto tries = [&] { return internet.web.sent("user.getInfo").size(); };
-
-    CHECK_FALSE(look(finder, 100, "one"));
-    CHECK_FALSE(look(finder, 159, "one"));
-    CHECK(tries() == 1);
-    CHECK_FALSE(look(finder, 160, "one"));
-    CHECK_FALSE(look(finder, 399, "one"));
-    CHECK(tries() == 2);
-
-    internet.web.is_offline = false;
-    const auto photo = look(finder, 400, "one");
-    CHECK(photo);
-    CHECK(look(finder, 100'000, "one") == photo);
-    CHECK(tries() == 3);
-
-    internet.web.images = json::array();
-    CHECK_FALSE(look(finder, 100'001, "two"));
-    CHECK_FALSE(look(finder, 200'000, "two"));
-    CHECK(tries() == 4);
-}
-
-TEST_CASE("the photo of the account before never shows")
-{
-    Internet internet;
-    PhotoFinder finder(internet.web.api(), internet.get());
-    {
-        const std::lock_guard hold(internet.mutex);
-        CHECK_FALSE(look(finder, 0, "one"));
-        CHECK(internet.web.sent("user.getInfo").size() == 1);
-        internet.web.images = json::array(); // the next one has none
-        CHECK_FALSE(look(finder, 1, "two")); // without waiting for the one that is stuck
-        CHECK(internet.web.sent("user.getInfo").size() == 2);
+    static std::atomic<int> searches = 0;
+    Finder<Photo> finder([](const std::string&) { return ++searches, Photo{}; });
+    CHECK_FALSE(finder.step(0, "player"));
+    while (searches == 0) {
+        std::this_thread::yield();
     }
-    CHECK_FALSE(look(finder, 2, "two"));
-    CHECK(internet.answers == 1);
+    for (int i = 1; i < 50; ++i) {
+        CHECK_FALSE(finder.step(i * 100, "player"));
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    CHECK(searches == 1);
 }

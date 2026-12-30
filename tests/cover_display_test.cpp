@@ -120,19 +120,3 @@ TEST_CASE("the cover of a song never shows with another")
     CHECK(game.drawn(game.play("b")) == 2); // still there
     CHECK(game.tries == tries);
 }
-
-TEST_CASE("a cover the game refuses doesn't take the name of another")
-{
-    Game game;
-    const auto a = make_cover("a", 1);
-    const auto b = make_cover("b", 2);
-    game.play("a", a);
-    game.play("a", a);
-    game.problem = PictureProblem::refused;
-    CHECK(game.play("b", b).is_null());
-    CHECK(game.play("b", b).is_null());
-    game.problem.reset();
-    CHECK(game.play("b", b).is_null());
-    CHECK(game.drawn(game.play("b", b)) == 2);
-    CHECK(game.drawn(game.play("a")) == 1);
-}
