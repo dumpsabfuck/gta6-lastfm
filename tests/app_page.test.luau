@@ -66,23 +66,40 @@ end
 
 local shapes: { number } = {} -- the last piece of each circle and of each picture
 local steps_lit = 0 -- in the login
+local steps: { { center: number, bottom: number, red_until: number } } = {}
 type Box = { x: number, y: number, width: number, height: number }
 local circles: { Box } = {}
+local clip: Draw.Rect? = nil
+local set_clip = Draw.clip
+Draw.clip = function(area)
+    set_clip(area)
+    clip = area
+end
 local shape = Draw.shape
 Draw.shape = function(kind, x, y, width, height, color)
     shape(kind, x, y, width, height, color)
     table.insert(circles, { x = x, y = y, width = width, height = height })
     table.insert(shapes, Draw.count())
-    steps_lit += if width < 30 and color[1] == 186 then 1 else 0
+    if math.abs(x + width / 2 - 89) < 0.001 and width < 30 then
+        local center, bottom = y + height / 2, y + height
+        if #steps == 0 or math.abs(steps[#steps].center - center) > 1 then
+            table.insert(steps, { center = center, bottom = bottom, red_until = y })
+        end
+        if color[1] == 186 then
+            steps[#steps].red_until = if clip then math.min(clip[2] + clip[4], bottom) else bottom
+            steps_lit += 1
+        end
+    end
 end
 
-local line = { all = 0, filled = 0 } -- the heights of the line of the login
+local line = { all = 0, filled = 0, reached = 0 } -- the heights of the line of the login, and where the filled one ends
 local progress: { [string]: Box } = {} -- the bar at home
 local rect = Draw.rect
 Draw.rect = function(x, y, width, height, color)
     rect(x, y, width, height, color)
     if x == 87 then
         line[if color[1] == 186 then "filled" else "all"] = height
+        line.reached = y + height
     elseif x == 60 then
         progress[if color[1] == 208 then "filled" else "all"] = { x = x, y = y, width = width, height = height }
     end
@@ -167,7 +184,7 @@ local function draw(state: any)
     T.wait(0) -- VISE stops a script that does too much in a tick
     written, shapes, pictures, parts, alerts = {}, {}, {}, {}, {}
     circles, boxes, progress = {}, {}, {}
-    steps_lit = 0
+    steps_lit, steps = 0, {}
     Draw.begin_frame(0)
     Page.draw(state)
     Draw.end_frame()
@@ -771,6 +788,29 @@ T.test("the line of the login follows the song until it counts", function()
     local too_short = account("signed_out", song) -- it never counts
     open(too_short)
     check(too_short, 0, 0)
+end)
+
+T.test("each step of the login fills with the line, as it goes through", function()
+    local seen = { empty = 0, filling = 0, full = 0 }
+    for heard = 0, 100 do
+        local state = account("signed_out", { artist = "Lana Del Rey", title = "Crazy For You", heard = heard })
+        open(state)
+        draw(state)
+        T.equal(#steps, 3)
+        T.equal(clip, nil) -- or it would cut what comes next
+        for _, step in steps do
+            local top = 2 * step.center - step.bottom
+            T.near(step.red_until, math.clamp(line.reached, top, step.bottom), 0.001)
+            local name = if step.red_until <= top then "empty" elseif step.red_until < step.bottom then "filling" else "full"
+            seen[name] += 1
+            if name ~= "filling" then
+                T.near(step.bottom - top, if name == "full" then 28 else 20, 0.001)
+            end
+        end
+    end
+    for _, times in seen do
+        T.equal(times > 0, true)
+    end
 end)
 
 T.test("a long title takes up to two lines in the login", function()

@@ -30,6 +30,7 @@ local CARD_HEIGHT, CARD_SPACING = 88, 100 -- in the login
 local FOOT = 30 -- below the last button, at home and in the login
 local LINE_X = 89 -- the middle of the line that goes from the song to the login
 local LOGIN_SONG_Y, STEP_HEIGHT = 156, 128
+local DOT, LIT_DOT = 20, 28 -- of each step, before and after the line goes through it
 
 local CONFIRM_TIME = 4 -- seconds to press again and sign out
 local BROWSER_TIME = 8 -- seconds the browser may take to open
@@ -380,6 +381,21 @@ local function draw_step(name: string, y: number, width: number)
     end
 end
 
+-- It fills from the top as the line goes through it, and grows on the way.
+local function draw_dot(center: number, reached: number)
+    local lit = math.clamp((reached - center + DOT / 2) / ((DOT + LIT_DOT) / 2), 0, 1)
+    local size = DOT + (LIT_DOT - DOT) * lit
+    local x, y = LINE_X - size / 2, center - size / 2
+    if lit < 1 then
+        Draw.shape("circle", x, y, size, size, GREY)
+    end
+    if lit > 0 then
+        Draw.clip({ x, y, size, reached - y })
+        Draw.shape("circle", x, y, size, size, RED)
+        Draw.clip(nil)
+    end
+end
+
 -- The line fills while the song plays, lights the steps on its way and gets to the button when the song counts, because
 -- what is heard before there is an account goes to the first one that signs in.
 local function draw_login(state: any, width: number, height: number)
@@ -405,9 +421,7 @@ local function draw_login(state: any, width: number, height: number)
     local gap = (bottom - below_song - STEP_HEIGHT * #STEPS) / (#STEPS + 1)
     for index, name in STEPS do
         local y = below_song + gap * index + STEP_HEIGHT * (index - 1)
-        local lit = math.clamp((reached - y - 23) / 30 + 0.5, 0, 1)
-        local size = 20 + 8 * lit
-        Draw.shape("circle", LINE_X - size / 2, y + 23 - size / 2, size, size, if lit > 0 then RED else GREY)
+        draw_dot(y + 23, reached)
         draw_step(name, y, width)
     end
     draw_login_song(state.song, title, size_of_title, width) -- the last one, as at home
