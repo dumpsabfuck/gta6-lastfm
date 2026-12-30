@@ -67,10 +67,10 @@ Depois, feche o jogo e extraia o ZIP novo por cima do antigo. Você não perde o
 
 Antes de conectar, o app explica o que é o Last.fm e o que é scrobblar. Depois, ele tem quatro telas:
 
-- Início: a música que está tocando, seus scrobbles dela, uma barra que enche até a hora do scrobble e um botão pra cada uma das outras telas. No Windows, a capa do álbum também aparece.
+- Início: a música que está tocando, a capa do álbum, seus scrobbles dela, uma barra que enche até a hora do scrobble e um botão pra cada uma das outras telas.
 - `Scrobblar`: o que conta, entre `Rádio do carro`, `Fone`, `Rádios por perto` e `Incluir rádios piratas`.
 - `Avisos na tela`: `Quando a música começa` e `Quando vai pro last.fm`, com uma prévia de como cada um aparece no jogo.
-- `Conta`: seu nome no Last.fm e `Sair da conta`. No Windows, a sua foto também aparece no app, e um GIF se mexe, se não for grande demais.
+- `Conta`: seu nome no Last.fm e `Sair da conta`. A sua foto também aparece no app, e um GIF se mexe, se não for grande demais.
 
 Com `Rádios por perto` ligado, mova pra esquerda ou pra direita embaixo dele pra escolher quais rádios contam:
 
@@ -85,7 +85,7 @@ No Windows, apague a pasta `packages/lastfm` e o `plugins/lastfm-lock.asi`. Pra 
 - `scripts/.data/lastfm`
 - `scripts/.data/lastfm.json`
 
-No Linux, apague a pasta `lastfm` da sua pasta de mods. Pra apagar também o login e as opções, nessa mesma pasta:
+No Linux, apague a pasta `lastfm` da sua pasta de mods. Pra apagar também o login, as opções e as capas guardadas, nessa mesma pasta:
 
 - `.pengvin/data/lastfm`
 - `.pengvin/data/vise/scripts/.data/lastfm.json`

@@ -67,10 +67,10 @@ Then close the game and extract the new ZIP over the old one. You won't lose you
 
 Before you connect, the app explains what Last.fm and scrobbling are. After that, it has four screens:
 
-- Home: the song that's playing, your scrobbles of it, a bar that fills up until it scrobbles and a button for each of the other screens. On Windows, the album cover shows too.
+- Home: the song that's playing, its album cover, your scrobbles of it, a bar that fills up until it scrobbles and a button for each of the other screens.
 - `Scrobble`: what counts, among `Car radio`, `Headphones`, `Radios nearby` and `Pirate radio stations`.
 - `On-screen alerts`: `When a song starts` and `When it goes to last.fm`, with a preview of how each one looks in the game.
-- `Account`: your Last.fm name and `Sign out`. On Windows, your photo shows in the app too, and a GIF moves, unless it's too big.
+- `Account`: your Last.fm name and `Sign out`. Your photo shows in the app too, and a GIF moves, unless it's too big.
 
 With `Radios nearby` on, move left or right below it to pick which radios count:
 
@@ -85,7 +85,7 @@ On Windows, delete the `packages/lastfm` folder and `plugins/lastfm-lock.asi`. T
 - `scripts/.data/lastfm`
 - `scripts/.data/lastfm.json`
 
-On Linux, delete the `lastfm` folder from your mods folder. To delete your login and settings too, in that same folder:
+On Linux, delete the `lastfm` folder from your mods folder. To delete your login, settings and saved album covers too, in that same folder:
 
 - `.pengvin/data/lastfm`
 - `.pengvin/data/vise/scripts/.data/lastfm.json`
