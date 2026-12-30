@@ -251,7 +251,12 @@ TEST_CASE("the cover of the song before never comes for the next, and isn't down
     CHECK(cover->hash == kHash);
     CHECK(covers.asked.size() == 1);
     CHECK_FALSE(finder.step(4, ""));
-    CHECK_FALSE(finder.step(5, "00112233445566778899aabbccddeeff"));
+
+    const std::string next = "00112233445566778899aabbccddeeff";
+    CHECK_FALSE(finder.step(5, next));
+    const auto cover_of_next = look(finder, 5, next); // and nothing is left asking when the test ends
+    REQUIRE(cover_of_next);
+    CHECK(cover_of_next->hash == next);
 }
 
 TEST_CASE("a cover has round corners, soft and without a darker edge")
