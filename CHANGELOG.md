@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - A shop's music no longer scrobbles from the street after you stop hearing it.
+- The app no longer goes missing from the phone on some launches. When VISE can't show its icon, it shows with one of the game's.
 
 ## [1.4.0] - 2026-12-26
 
