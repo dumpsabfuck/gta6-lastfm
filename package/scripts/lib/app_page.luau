@@ -139,11 +139,7 @@ end
 function Page.move(by: number)
     local rows = list_rows()
     local index = table.find(rows, selected) :: number
-    local to = rows[math.clamp(index + by, 1, #rows)]
-    if screen == "alerts" and to ~= selected then
-        AlertsPreview.replay(to)
-    end
-    selected = to
+    selected = rows[math.clamp(index + by, 1, #rows)]
     confirm_until = 0
 end
 

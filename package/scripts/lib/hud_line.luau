@@ -263,7 +263,7 @@ end
 -- The line in the app, in its units. When the plugin draws the one on the HUD, the game's letters are only there.
 function HudLine.draw_sample(text: string, heard: number, right: number, top: number)
     if HudLine.load_letters() then
-        right, top = right / Letters.SCALE, top / Letters.SCALE
+        right, top = right / Letters.scale, top / Letters.scale
         draw_icon(right, top, heard, false)
         draw_text(lay_out(text, not money.plugin_draws), right, top, false)
     end

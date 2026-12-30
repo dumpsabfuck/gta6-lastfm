@@ -3,6 +3,7 @@ local T = require("vise_test")
 local Draw = require("ui_kit_draw")
 local Font = require("font")
 local Language = require("language")
+local Letters = require("letters")
 local Page = require("app_page")
 local Settings = require("settings")
 local Text = require("text")
@@ -108,7 +109,7 @@ end
 local pictures: { [string]: number } = {} -- how many of each
 local boxes: { [string]: Box } = {} -- where the first of each is
 local parts: { [string]: Draw.Rect } = {} -- what was drawn of each, if not all of it
-type Piece = { picture: string, x: number, y: number, width: number, height: number }
+type Piece = { picture: string, x: number, y: number, width: number, height: number, alpha: number }
 local alerts: { [string]: { Piece } } = {} -- what was drawn of each
 local PICTURES_OF_ALERTS = {
     hud = "announce_songs",
@@ -117,13 +118,20 @@ local PICTURES_OF_ALERTS = {
     font = "notify",
     game_notice = "notify",
 }
+local alpha = 1
+local set_alpha = Draw.set_alpha
+Draw.set_alpha = function(opacity: number)
+    set_alpha(opacity)
+    alpha = opacity
+end
 local image = Draw.image
 Draw.image = function(picture: any, x, y, width, height, color, part)
     image(picture, x, y, width, height, color, part)
     local alert = PICTURES_OF_ALERTS[picture.name]
     if alert and not is_writing then
         alerts[alert] = alerts[alert] or {}
-        table.insert(alerts[alert], { picture = picture.name, x = x, y = y, width = width, height = height })
+        local piece = { picture = picture.name, x = x, y = y, width = width, height = height, alpha = alpha }
+        table.insert(alerts[alert], piece)
     end
     if is_writing then
         left_of_letters = math.min(left_of_letters, x)
@@ -135,13 +143,6 @@ Draw.image = function(picture: any, x, y, width, height, color, part)
         pictures[picture.name] = (pictures[picture.name] or 0) + 1
         table.insert(shapes, Draw.count())
     end
-end
-
-local alpha = 1
-local set_alpha = Draw.set_alpha
-Draw.set_alpha = function(opacity: number)
-    set_alpha(opacity)
-    alpha = opacity
 end
 
 local function speak(tag: string)
@@ -1009,43 +1010,55 @@ end)
 
 local SONG = { artist = "Lana Del Rey", title = "Crazy For You", heard = 62 }
 
-T.test("the preview has each alert only while its switch is on", function()
+T.test("an alert of the preview fades with its switch, in its place", function()
     local state = account("signed_in", SONG)
     open_screen("alerts", state)
     draw(state)
-    local whole = { announce_songs = #alerts.announce_songs, notify = #alerts.notify }
+    local whole = alerts
+    local function check(name: string, opacity: number)
+        draw(state)
+        for other, pieces in whole do
+            local expected = if other == name then opacity else 1
+            local drawn = alerts[other] or {}
+            T.equal(#drawn, if expected > 0 then #pieces else 0)
+            for index, piece in drawn do
+                T.near(piece.alpha, expected, 0.001)
+                T.equal(piece.x, pieces[index].x)
+            end
+        end
+        T.equal(alpha, 1)
+    end
     for index, name in { "announce_songs", "notify" } do
-        local other = if name == "notify" then "announce_songs" else "notify"
-        open_screen("alerts", state)
         Page.move(index - 1)
-        Page.update(60, state)
         press()
-        Page.update(0.05, state)
-        check_alerts(state, `{name} on its way out`)
-        T.equal(#alerts[name], whole[name]) -- it leaves little by little
-        T.equal(alpha, 1) -- and only it fades
-        Page.update(1, state)
-        draw(state)
-        T.equal(alerts[name], nil)
-        T.equal(#alerts[other], whole[other])
+        check(name, 1)
+        Page.update(0.1, state)
+        check(name, 0.6)
+        Page.update(0.2, state)
+        check(name, 0)
         press()
-        Page.update(1, state)
-        draw(state)
-        T.equal(#alerts[name], whole[name])
+        Page.update(0.1, state)
+        check(name, 0.4)
+        Page.update(0.2, state)
+        check(name, 1)
     end
 end)
 
-T.test("the alert of the row comes in again when it is picked", function()
+T.test("going through the switches leaves the preview as it is", function()
     local state = account("signed_in", SONG)
     open_screen("alerts", state)
-    Page.move(1)
     draw(state)
-    T.equal(alerts.notify, nil)
-    T.equal(alerts.announce_songs ~= nil, true)
-    Page.update(1, state)
-    Page.move(1) -- there is no other below
-    draw(state)
-    T.equal(alerts.notify ~= nil, true)
+    local before = alerts
+    for _, by in { 1, -1 } do
+        Page.move(by)
+        Page.update(0.05, state)
+        draw(state)
+        for name, pieces in before do
+            T.equal(#alerts[name], #pieces)
+            T.equal(alerts[name][1].x, pieces[1].x)
+            T.equal(alerts[name][1].alpha, 1)
+        end
+    end
 end)
 
 T.test("the preview says what plays, and a sample when nothing does", function()
@@ -1072,6 +1085,16 @@ T.test("a song too long for the preview never takes a switch with it", function(
     for _, text in { texts.alerts, texts.announce_songs, texts.notify, texts.notify_hint } do
         T.equal((find(text) :: Written).last_piece < MOST_PIECES - 200, true)
     end
+end)
+
+T.test("a preview that fails leaves the size of the HUD alone", function()
+    local ok, problem = pcall(Letters.resize, 0.5, function()
+        T.equal(Letters.scale, 0.25)
+        error("no picture", 0)
+    end)
+    T.equal(ok, false)
+    T.equal(problem, "no picture")
+    T.equal(Letters.scale, 0.5)
 end)
 
 T.test("the preview takes the game's letters when they come, and ours for the ones it lacks", function()
@@ -1108,11 +1131,17 @@ T.test("the preview takes the game's letters when they come, and ours for the on
     T.equal(pictures_of("notify"), "icon font game_notice font game_notice font")
     T.equal(alerts.notify[6].x, ours[6].x) -- the end stays in its place
     T.equal(alerts.notify[6].height, ours[6].height)
+    for _, letter in { alerts.announce_songs[4], alerts.notify[3] } do -- half of what they are on the HUD
+        T.near(letter.width, 34 / 4, 0.001)
+        T.near(letter.height, 50 / 4, 0.001)
+    end
+    T.near(alerts.notify[1].width, 31 / 2, 0.001)
+    T.equal(Letters.scale, 0.5) -- and the HUD's stay as they were
 
     local before = alerts.notify[3].x
     vise.events.emit("lastfm.notice_letters", letters("game_notice", 0, 8))
     draw(state)
-    T.equal(math.abs(alerts.notify[3].x - before - 4) < 0.01, true)
+    T.equal(math.abs(alerts.notify[3].x - before - 2) < 0.01, true)
 
     -- Where the plugin draws the line on the HUD, VISE doesn't have its letters.
     vise.events.emit("lastfm.money", { opacity = 0, home_right = 0, home_top = 0, plugin_draws = true })

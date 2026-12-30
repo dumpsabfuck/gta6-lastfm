@@ -19,9 +19,19 @@ export type Line = { pieces: { Piece }, width: number }
 
 local ELLIPSIS, MISSING, SPACE = 0x2026, string.byte("?"), string.byte(" ")
 
-local Letters = {
-    SCALE = 0.5, -- VISE counts 1080 to a screen
-}
+local HUD_SCALE = 0.5 -- VISE counts 1080 to a screen
+
+local Letters = { scale = HUD_SCALE }
+
+-- What `draw` draws comes out `size` times as big as on the game's screen.
+function Letters.resize(size: number, draw: () -> ())
+    Letters.scale = HUD_SCALE * size
+    local ok, problem = pcall(draw)
+    Letters.scale = HUD_SCALE -- even then, because the HUD goes on when the app fails
+    if not ok then
+        error(problem, 0)
+    end
+end
 
 -- From the plugin's message, where each letter is a text: its code, and then its numbers.
 function Letters.read(message: any): Sheet
@@ -85,11 +95,11 @@ end
 -- A part of the picture, which is `down` pixels below where it says.
 function Letters.draw_part(sheet: Sheet, part: { number }, x: number, y: number, color: Draw.Color, down: number)
     local left, top, width, height = part[1], part[2] + down, part[3], part[4]
-    local scale = sheet.scale * Letters.SCALE
+    local scale = sheet.scale * Letters.scale
     Draw.image(
         sheet.picture :: Draw.Picture,
-        x * Letters.SCALE,
-        y * Letters.SCALE,
+        x * Letters.scale,
+        y * Letters.scale,
         width * scale,
         height * scale,
         color,

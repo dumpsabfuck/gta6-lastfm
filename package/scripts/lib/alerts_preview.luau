@@ -12,9 +12,9 @@ local WHITE = { 255, 255, 255, 1 }
 
 local EDGE = 14 -- from the alerts to the side of the screen
 local SONG_Y, NOTICE_Y = 14, 122 -- the top of one, and the middle of the other
-local ICON = 31
-local SPEED = 9 -- how much of what is left an alert comes or goes in a second
-local SLIDE = 12 -- how far it comes from. It stays inside the screen
+local SIZE = 0.5 -- of the game's. In proportion to the screen it would be 0.31, where the letters fall apart
+local ICON = 31 * SIZE
+local FADE = 0.25 -- seconds, when a switch is pressed
 
 -- In units of the game's screen, measured on one of its notices.
 local TEXT_X, BASELINE = 84, 18
@@ -24,7 +24,7 @@ local OUR_FONT = FONT.fonts[1]
 local OUR_BASELINE = 34 -- in pixels, from the top of a letter
 local OUR_SCALE = 1.52 -- makes the capitals as high as the game's
 
-local shown: { [string]: number } = { announce_songs = 1, notify = 1 } -- how much of each alert there is
+local opacity: { [string]: number } = {} -- of each alert
 local game_sheet: Letters.Sheet? = nil -- until the plugin draws it, and it may not
 
 local AlertsPreview = {}
@@ -44,15 +44,11 @@ end
 local our_sheet = make_our_sheet()
 
 function AlertsPreview.update(elapsed: number)
-    for name, amount in shown do
+    for _, name in { "announce_songs", "notify" } do
         local to = if Settings.get(name :: Settings.Name) then 1 else 0
-        shown[name] = amount + (to - amount) * math.min(elapsed * SPEED, 1)
+        local from, step = opacity[name] or to, elapsed / FADE
+        opacity[name] = math.clamp(to, from - step, from + step)
     end
-end
-
--- The alert comes in again, to say which one it is.
-function AlertsPreview.replay(name: string)
-    shown[name] = 0
 end
 
 local function draw_notice(text: string, right: number, middle: number)
@@ -65,35 +61,33 @@ local function draw_notice(text: string, right: number, middle: number)
         return
     end
     local line = Letters.lay_out(text, if game_sheet then { game_sheet, our_sheet } else { our_sheet }, ROOM)
-    local x = right / Letters.SCALE - TEXT_X - line.width
-    local y = middle / Letters.SCALE + BASELINE
+    local x = right / Letters.scale - TEXT_X - line.width
+    local y = middle / Letters.scale + BASELINE
     for _, piece in line.pieces do
         Letters.draw_part(piece.sheet, piece.letter, x + piece.x, y + piece.y, WHITE, 0)
     end
 end
 
-local function draw_alert(name: string, draw: (right: number) -> (), right: number)
-    local amount = shown[name]
-    if amount < 0.02 then
-        return
+local function draw_alert(name: string, draw: () -> ())
+    if opacity[name] > 0 then
+        Draw.set_alpha(opacity[name])
+        Letters.resize(SIZE, draw)
+        Draw.set_alpha(1)
     end
-    Draw.set_alpha(amount)
-    draw(right + (1 - amount) * SLIDE)
-    Draw.set_alpha(1)
 end
 
 -- `right` and `top` are of the screen.
 function AlertsPreview.draw(song: any, right: number, top: number)
     local texts = Language.app()
     right -= EDGE
-    draw_alert("announce_songs", function(at: number)
+    draw_alert("announce_songs", function()
         local title = if song then song.title else texts.sample_song
-        HudLine.draw_sample(title, if song and song.heard then song.heard else 0, at, top + SONG_Y)
-    end, right)
-    draw_alert("notify", function(at: number)
+        HudLine.draw_sample(title, if song and song.heard then song.heard else 0, right, top + SONG_Y)
+    end)
+    draw_alert("notify", function()
         local text = if song then `+ {song.artist} - {song.title}` else Language.app_scrobbles(2)
-        draw_notice(text, at, top + NOTICE_Y)
-    end, right)
+        draw_notice(text, right, top + NOTICE_Y)
+    end)
 end
 
 return AlertsPreview
